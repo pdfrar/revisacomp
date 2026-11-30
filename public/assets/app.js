@@ -719,7 +719,7 @@
     var codes = cfg.programas.map(function (p) { return p.codigo; });
 
     cfg.programas.forEach(function (p, i) {
-      var b = h("button", { type: "button" }, p.nome);
+      var b = h("button", { type: "button" }, esc(p.nome));
       b.addEventListener("click", function () { progIdx = i; editing = false; setup(); });
       tabs.appendChild(b);
     });
@@ -1040,7 +1040,7 @@
       var feitos = 0;
       cfg.desafios.forEach(function (d, i) {
         var box = h("div", { class: "q" });
-        box.appendChild(h("div", { class: "q-title" }, '<span class="q-num">' + (i + 1) + ".</span>" + (d.enunciado || (d.chave ? "Decifre (chave " + d.chave + "):" : "Decifre sem saber a chave:"))));
+        box.appendChild(h("div", { class: "q-title" }, '<span class="q-num">' + (i + 1) + ".</span>" + (d.enunciado || (d.chave ? "Decifre (chave " + esc(d.chave) + "):" : "Decifre sem saber a chave:"))));
         box.appendChild(h("div", { class: "cesar-msg" }, esc(d.cifrado)));
         var r = h("div", { class: "row" });
         var inp = h("input", { type: "text", "aria-label": "Sua resposta", autocomplete: "off", autocapitalize: "characters", spellcheck: "false" });

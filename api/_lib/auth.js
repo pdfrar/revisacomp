@@ -1,15 +1,16 @@
 // Login do painel: uma senha só (ADMIN_PASSWORD) e um cookie assinado com HMAC.
-// Trocar a senha na Vercel derruba todas as sessões abertas.
+// Para derrubar todas as sessões abertas: troque SESSION_SECRET (ou a senha) na Vercel e faça redeploy.
 import crypto from "node:crypto";
 import { ErroHttp } from "./http.js";
 
 const COOKIE = "rc_admin";
-const DURACAO = 7 * 24 * 3600; // 7 dias, em segundos
+const DURACAO = 12 * 3600; // 12 horas, em segundos
+export const SENHA_MINIMA = 16;
 
 function chave() {
   const senha = process.env.ADMIN_PASSWORD;
-  if (!senha || senha.length < 8) throw new ErroHttp(500, "ADMIN_PASSWORD não configurada (mínimo 8 caracteres).");
-  return crypto.createHash("sha256").update("revisacomp-sessao:" + senha).digest();
+  if (!senha || senha.length < SENHA_MINIMA) throw new ErroHttp(500, `ADMIN_PASSWORD não configurada ou curta demais (mínimo ${SENHA_MINIMA} caracteres).`);
+  return crypto.createHash("sha256").update(`revisacomp-sessao:${process.env.SESSION_SECRET || ""}:${senha}`).digest();
 }
 
 const assinar = (txt) => crypto.createHmac("sha256", chave()).update(txt).digest("base64url");

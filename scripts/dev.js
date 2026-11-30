@@ -9,6 +9,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(ROOT, "dist");
 const PORT = Number(process.env.PORT || 3000);
+// Só este computador acessa (o painel grava arquivos). Para abrir na rede: HOST=0.0.0.0 npm run dev
+const HOST = process.env.HOST || "127.0.0.1";
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".ico": "image/x-icon" };
 
 const envLocal = path.join(ROOT, ".env.local");
@@ -36,12 +38,13 @@ http.createServer((req, res) => {
   if (m) return api(req, res, m[1]).catch((e) => { console.error(e); if (!res.headersSent) res.writeHead(500); res.end(); });
   const base = path.join(DIST, path.normalize(url).replace(/^(\.\.[/\\])+/, ""));
   const tries = url === "/" ? [path.join(DIST, "index.html")] : [base, base + ".html", path.join(base, "index.html")];
-  const file = tries.find((f) => f.startsWith(DIST) && fs.existsSync(f) && fs.statSync(f).isFile());
+  const file = tries.find((f) => (f === DIST || f.startsWith(DIST + path.sep)) && fs.existsSync(f) && fs.statSync(f).isFile());
   if (!file) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("Página não encontrada"); }
   res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
   fs.createReadStream(file).pipe(res);
-}).listen(PORT, () => {
+}).listen(PORT, HOST, () => {
   console.log(`Site em http://localhost:${PORT}  ·  painel em http://localhost:${PORT}/admin  (Ctrl+C para parar)`);
   if (!process.env.ADMIN_PASSWORD) console.log("! Para usar o painel, crie o arquivo .env.local com ADMIN_PASSWORD=... (veja COMO_EDITAR.md)");
+  if (HOST !== "127.0.0.1" && HOST !== "localhost") console.log(`! Aberto na rede (HOST=${HOST}): qualquer pessoa na mesma rede vê o painel, sem HTTPS.`);
   console.log(process.env.GITHUB_TOKEN ? "! GITHUB_TOKEN definido: o painel grava direto no GitHub." : "  O painel grava nos arquivos de conteudo/ deste computador.");
 });
