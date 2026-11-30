@@ -128,7 +128,7 @@
     }).then(function () {
       renderLateral();
       var h = decodeURIComponent(location.hash.slice(1));
-      var alvo = /^(assunto|prova|series|novo-assunto|nova-prova):?(.*)$/.exec(h);
+      var alvo = /^(assunto|prova|series|novo-assunto|nova-prova|lote):?(.*)$/.exec(h);
       if (alvo) abrir({ tipo: alvo[1], id: alvo[2] }, true);
       else renderBoasVindas();
     }).catch(function (e) { if (e.status !== 401) $("#principal").innerHTML = '<p class="erro">' + esc(e.message) + "</p>"; });
@@ -173,7 +173,8 @@
     var porSerie = S.series.filter(function (s) {
       return S.assuntos.some(function (a) { return a.serie === s.id; }) || S.provas.some(function (p) { return p.serie === s.id; });
     });
-    var h = '<div class="lat-acoes"><button class="btn btn-ghost btn-sm" data-abrir="novo-assunto:">+ Assunto</button><button class="btn btn-ghost btn-sm" data-abrir="nova-prova:">+ Prova</button></div>';
+    var h = '<div class="lat-acoes"><button class="btn btn-ghost btn-sm" data-abrir="novo-assunto:">+ Assunto</button><button class="btn btn-ghost btn-sm" data-abrir="nova-prova:">+ Prova</button></div>' +
+      '<button class="lat-item lat-lote" data-abrir="lote:"' + (cur === "lote:" ? ' aria-current="page"' : "") + ">🔍 Analisar vários assuntos</button>";
     porSerie.forEach(function (s) {
       h += '<div class="lat-serie"><i style="background:' + esc(s.cor) + '"></i>' + esc(s.nome) + "</div>";
       S.assuntos.filter(function (a) { return a.serie === s.id; }).sort(function (a, b) { return a.ordem - b.ordem || a.slug.localeCompare(b.slug); }).forEach(function (a) {
@@ -252,7 +253,7 @@
     atualizarBarra();
   }
   window.addEventListener("hashchange", function () {
-    var m = /^(assunto|prova|series|novo-assunto|nova-prova):(.*)$/.exec(decodeURIComponent(location.hash.slice(1)));
+    var m = /^(assunto|prova|series|novo-assunto|nova-prova|lote):(.*)$/.exec(decodeURIComponent(location.hash.slice(1)));
     if (m && (!S.aberto || S.aberto.tipo + ":" + S.aberto.id !== m[1] + ":" + m[2])) abrir({ tipo: m[1], id: m[2] });
   });
   window.addEventListener("beforeunload", function (ev) { if (sujos().length) { ev.preventDefault(); ev.returnValue = ""; } });
@@ -265,6 +266,7 @@
     else if (a.tipo === "nova-prova") renderNovaProva();
     else if (a.tipo === "novo-assunto") renderNovoAssunto();
     else if (a.tipo === "series") renderSeries();
+    else if (a.tipo === "lote") renderLote();
     atualizarBarra();
   }
 
@@ -321,6 +323,7 @@
     var a = S.aberto;
     if (a && a.tipo === "assunto") return "Edita " + a.id + " pelo painel";
     if (a && a.tipo === "prova") return "Edita a prova " + a.id + " pelo painel";
+    if (a && a.tipo === "lote") return "Ajusta questões de vários assuntos pelo painel";
     return "Edição pelo painel";
   }
 
@@ -478,7 +481,7 @@
     return h + '<div class="extras">' + extras.join("") + "</div>";
   }
 
-  function previaQuestao(q) {
+  function previaQuestao(q, comTamanho) {
     if (!q) return "";
     var h = "<p><b>" + md(q.pergunta) + "</b></p>";
     if (q.codigo) h += "<pre>" + esc(q.codigo) + "</pre>";
@@ -487,7 +490,7 @@
       h += '<p class="exp"><b>Gabarito:</b> ' + md(q.gabarito) + "</p>";
       if (q.criterios && q.criterios.length) h += '<p class="exp"><b>Critérios:</b> ' + q.criterios.map(md).join(" · ") + "</p>";
     } else {
-      h += "<ol>" + (q.opcoes || []).map(function (o) { return "<li>" + md(o) + "</li>"; }).join("") + "</ol>";
+      h += "<ol>" + (q.opcoes || []).map(function (o) { return "<li>" + md(o) + (comTamanho ? ' <small class="tam">' + txt(o).length + "</small>" : "") + "</li>"; }).join("") + "</ol>";
       if (q.explicacao) h += '<p class="exp">' + md(q.explicacao) + "</p>";
     }
     return '<div class="prev">' + h + "</div>";
@@ -555,8 +558,9 @@
     Object.keys(q).forEach(function (k) { if (o[k] === undefined && k[0] !== "_") o[k] = q[k]; });
     return o;
   }
-  function trocarQuestao(velha, nova) {
-    var banco = bancoAtual(), i = banco.indexOf(velha);
+  function trocarQuestao(velha, nova) { return trocarQuestaoEm(bancoAtual(), velha, nova); }
+  function trocarQuestaoEm(banco, velha, nova) {
+    var i = banco.indexOf(velha);
     if (i < 0) return null;
     nova = ordenarCampos(nova);
     banco[i] = nova;
@@ -852,6 +856,195 @@
       });
     });
   }
+
+  /* ---------------- Analisar vários assuntos ---------------- */
+  // Roda uma análise em todos os assuntos do filtro. "tamanho" é feita aqui mesmo, sem IA (grátis);
+  // as outras chamam o ChatGPT, um assunto por vez. Nada é salvo até clicar em "Salvar e publicar".
+  var EQUILIBRAR = "Equilibre o tamanho das alternativas: a certa não pode ser a mais longa nem a mais detalhada, " +
+    "senão o aluno acerta pelo tamanho. Encurte a certa e/ou complete as erradas para as 4 ficarem parecidas, " +
+    "sem mudar o que a questão cobra. A certa continua sendo a primeira.";
+  var ANALISES = {
+    tamanho: { nome: "📏 Certa maior que as erradas", desc: "Sem IA, grátis e na hora. Lista as fechadas em que a alternativa certa é a mais longa e bem maior que as outras.", ia: false },
+    equilibrar: { nome: "✨ IA: equilibrar o tamanho", desc: "O ChatGPT procura alternativas certas compridas demais e sugere versões equilibradas.", ia: true, instrucao: EQUILIBRAR },
+    revisar: { nome: "🔍 IA: revisão completa", desc: "Gabarito errado, questão ambígua, conta errada, linguagem difícil e alternativas desequilibradas.", ia: true, instrucao: "" },
+  };
+
+  function escopoAssuntos(escopo) {
+    var m = /^(serie|prova):(.+)$/.exec(escopo || "");
+    var lista = S.assuntos.slice();
+    if (m && m[1] === "serie") lista = lista.filter(function (a) { return a.serie === m[2]; });
+    if (m && m[1] === "prova") {
+      var pr = S.provas.find(function (p) { return p.id === m[2]; }), d = pr && S.docs[pr.path];
+      var ids = d && d.dados ? (d.dados.assuntos || []).map(function (x) { return x.id || x; }) : [];
+      lista = lista.filter(function (a) { return ids.indexOf(a.id) >= 0; });
+    }
+    return lista.sort(function (a, b) { return a.serie.localeCompare(b.serie) || a.ordem - b.ordem; });
+  }
+  function bancoDe(id) { var d = S.docs["conteudo/assuntos/" + id + "/banco.json"]; return d && Array.isArray(d.dados) ? d.dados : []; }
+
+  // Certa é a mais longa e pelo menos 1,4× a média das erradas (respostas curtas, como "10" ou "float", não contam)
+  function medirTamanho(q) {
+    if (q.tipo === "aberta" || !Array.isArray(q.opcoes) || q.opcoes.length < 2) return null;
+    var t = q.opcoes.map(function (o) { return txt(o).length; }), c = t[0], erradas = t.slice(1);
+    var media = erradas.reduce(function (x, y) { return x + y; }, 0) / erradas.length;
+    if (c < 15 || c <= Math.max.apply(null, erradas) || c < media * 1.4) return null;
+    return { certa: c, media: Math.round(media), razao: c / media };
+  }
+
+  function renderLote() {
+    var L = S.lote || (S.lote = { escopo: "todas", analise: "tamanho", instrucao: "", itens: null });
+    var assuntos = escopoAssuntos(L.escopo), A = ANALISES[L.analise];
+    var opcoesEscopo = '<option value="todas">Todos os assuntos (' + S.assuntos.length + ")</option>" +
+      '<optgroup label="Série">' + S.series.filter(function (s) { return S.assuntos.some(function (a) { return a.serie === s.id; }); }).map(function (s) {
+        return '<option value="serie:' + esc(s.id) + '">' + esc(s.nome) + "</option>";
+      }).join("") + "</optgroup>" +
+      '<optgroup label="Assuntos de uma prova">' + S.provas.map(function (p) {
+        return '<option value="prova:' + esc(p.id) + '">' + esc(serieDe(p.serie).nome) + " · " + esc(p.titulo) + "</option>";
+      }).join("") + "</optgroup>";
+    var h = '<div class="doc-head"><div><p class="kicker">Ferramenta</p><h1>🔍 Analisar vários assuntos</h1></div></div>' +
+      '<div class="painel pilha">' +
+      '<div class="grade-2"><label>Quais assuntos<select id="lote-escopo">' + opcoesEscopo + "</select></label>" +
+      '<div><label>Análise</label><div class="analises">' + Object.keys(ANALISES).map(function (k) {
+        var x = ANALISES[k], off = x.ia && !S.ia;
+        return '<label class="analise' + (L.analise === k ? " on" : "") + (off ? " off" : "") + '"><input type="radio" name="lote-analise" value="' + k + '"' + (L.analise === k ? " checked" : "") + (off ? " disabled" : "") + "> <span><b>" + x.nome + "</b><small>" + esc(x.desc) + (off ? " (configure OPENAI_API_KEY)" : "") + "</small></span></label>";
+      }).join("") + "</div></div></div>" +
+      (A.ia ? '<label>Pedido extra para a IA (opcional)<input type="text" id="lote-instrucao" value="' + esc(L.instrucao) + '" placeholder="Ex.: confira também se a linguagem serve para a série"></label>' : "") +
+      '<div class="ia-linha"><button class="btn ' + (A.ia ? "btn-ia" : "btn-primary") + '" id="lote-rodar"' + (L.rodando ? " disabled" : "") + ">" +
+      (L.rodando ? "Analisando… " + esc(L.progresso || "") : "Analisar " + assuntos.length + " assunto(s)") + "</button>" +
+      (L.rodando ? '<button class="btn btn-ghost" id="lote-parar">Parar</button>' : "") +
+      '<span class="dica">' + (A.ia ? "Uma chamada ao ChatGPT por assunto (" + assuntos.length + " no total)." : "Não usa IA.") + "</span></div></div>";
+    h += renderLoteResultado();
+    $("#principal").innerHTML = h;
+    $("#lote-escopo").value = L.escopo;
+  }
+
+  function renderLoteResultado() {
+    var L = S.lote;
+    if (!L.itens) return "";
+    var abertos = L.itens.filter(function (it) { return it.estado === "aberto"; });
+    var aplicadas = L.itens.filter(function (it) { return it.estado === "aplicada"; }).length;
+    var porAssunto = {};
+    L.itens.forEach(function (it) { (porAssunto[it.assunto] = porAssunto[it.assunto] || []).push(it); });
+    var h = '<div class="lote-resumo"><b>' + L.itens.length + " questão(ões)</b> em " + Object.keys(porAssunto).length + " assunto(s)" +
+      (L.total != null ? " · " + L.total + " fechadas analisadas" : "") + (aplicadas ? " · ✔ " + aplicadas + " corrigida(s), falta salvar" : "") +
+      '<span class="espaco"></span>' +
+      (L.tipo === "tamanho" && S.ia && abertos.some(function (it) { return !it.questao; }) ? '<button class="btn btn-ia btn-sm" data-lote="ia-todas">✨ Equilibrar todas com IA</button>' : "") +
+      (abertos.some(function (it) { return it.questao; }) ? '<button class="btn btn-primary btn-sm" data-lote="aplicar-todas">Aplicar todas as sugestões</button>' : "") + "</div>";
+    if (L.erros && L.erros.length) h += '<p class="erro">' + L.erros.map(esc).join("<br>") + "</p>";
+    if (!L.itens.length) return h + '<div class="painel vazio">✔ Nada encontrado' + (L.rodando ? " até agora" : "") + ".</div>";
+    Object.keys(porAssunto).forEach(function (id) {
+      var a = assuntoDe(id); if (!a) return;
+      h += '<h3 class="lote-assunto">' + esc(a.icone) + " " + esc(a.titulo) + ' <small>' + esc(serieDe(a.serie).nome) + "</small></h3>";
+      porAssunto[id].forEach(function (it) {
+        var banco = bancoDe(id), n = banco.indexOf(it.ref) + 1, k = L.itens.indexOf(it);
+        if (!n && it.estado !== "aplicada") return;
+        if (it.estado === "ignorada") return;
+        h += '<div class="sugestao' + (it.estado === "aplicada" ? " feita" : "") + '">' +
+          '<div class="problema">Questão ' + (n || "?") + ": " + esc(it.problema) + (it.estado === "aplicada" ? ' <span class="q-tag mod">corrigida</span>' : "") + "</div>" + avisosHtml(it.avisos);
+        if (it.estado !== "aplicada") {
+          h += it.questao
+            ? '<div class="comparar"><div class="antes"><h4>Antes</h4>' + previaQuestao(it.ref, true) + '</div><div class="depois"><h4>Sugestão</h4>' + previaQuestao(it.questao, true) + "</div></div>"
+            : previaQuestao(it.ref, true);
+          h += '<div class="sug-acoes"><button class="btn btn-ghost btn-sm" data-lote="abrir" data-k="' + k + '">Abrir no assunto</button>' +
+            '<button class="btn btn-ghost btn-sm" data-lote="ignorar" data-k="' + k + '">Ignorar</button>' +
+            (!it.questao && S.ia ? '<button class="btn btn-ia btn-sm' + (it.carregando ? " carregando" : "") + '" data-lote="ia-uma" data-k="' + k + '"' + (it.carregando ? " disabled" : "") + ">" + (it.carregando ? "Pensando " : "✨ Equilibrar com IA") + "</button>" : "") +
+            (it.questao ? '<button class="btn btn-primary btn-sm" data-lote="aplicar" data-k="' + k + '">Aplicar</button>' : "") + "</div>";
+        }
+        h += "</div>";
+      });
+    });
+    return h;
+  }
+
+  function rodarLote() {
+    var L = S.lote, A = ANALISES[L.analise], assuntos = escopoAssuntos(L.escopo);
+    L.itens = []; L.erros = []; L.tipo = L.analise; L.total = null; L.parar = false;
+    if (!A.ia) {
+      var total = 0;
+      assuntos.forEach(function (a) {
+        bancoDe(a.id).forEach(function (q) {
+          if (q.tipo !== "aberta" && q.opcoes) total++;
+          var m = medirTamanho(q);
+          if (m) L.itens.push({ assunto: a.id, ref: q, estado: "aberto", problema: "certa com " + m.certa + " letras; erradas com " + m.media + " em média (" + m.razao.toFixed(1).replace(".", ",") + "×)" });
+        });
+      });
+      L.total = total;
+      return renderLote();
+    }
+    L.rodando = true;
+    var instrucao = [A.instrucao, L.instrucao].filter(Boolean).join(" ");
+    var i = 0;
+    (function proximo() {
+      if (L.parar || i >= assuntos.length) { L.rodando = false; L.progresso = ""; if (S.aberto && S.aberto.tipo === "lote") renderLote(); return; }
+      var a = assuntos[i++], banco = bancoDe(a.id);
+      L.progresso = i + "/" + assuntos.length;
+      if (S.aberto && S.aberto.tipo === "lote") renderLote();
+      if (!banco.length) return proximo();
+      api("POST", "/api/ia", { modo: "revisar", assunto: a.id, banco: banco, instrucao: instrucao })
+        .then(function (r) {
+          r.achados.forEach(function (x) {
+            if (banco[x.indice]) L.itens.push({ assunto: a.id, ref: banco[x.indice], estado: "aberto", problema: x.problema, questao: x.questao, avisos: x.avisos });
+          });
+        })
+        .catch(function (e) { L.erros.push(a.titulo + ": " + e.message); if (e.status === 401) L.parar = true; })
+        .then(proximo);
+    })();
+    renderLote();
+  }
+
+  function equilibrarItem(it) {
+    var banco = bancoDe(it.assunto), i = banco.indexOf(it.ref);
+    if (i < 0) return Promise.resolve();
+    it.carregando = true;
+    return api("POST", "/api/ia", { modo: "editar", assunto: it.assunto, banco: banco, indice: i, instrucao: EQUILIBRAR })
+      .then(function (r) { it.questao = r.questao; it.avisos = r.avisos; if (r.resumo) it.problema += " · ✨ " + r.resumo; })
+      .catch(function (e) { toast(e.message, true); })
+      .then(function () { it.carregando = false; });
+  }
+  function aplicarItem(it) {
+    if (!it.questao || it.estado !== "aberto") return;
+    var nova = trocarQuestaoEm(bancoDe(it.assunto), it.ref, it.questao);
+    if (nova) { it.ref = nova; it.estado = "aplicada"; }
+  }
+
+  $("#principal").addEventListener("change", function (ev) {
+    if (!S.aberto || S.aberto.tipo !== "lote") return;
+    if (ev.target.id === "lote-escopo") { S.lote.escopo = ev.target.value; renderLote(); }
+    if (ev.target.name === "lote-analise") { S.lote.analise = ev.target.value; renderLote(); }
+  });
+  $("#principal").addEventListener("input", function (ev) {
+    if (ev.target.id === "lote-instrucao") S.lote.instrucao = ev.target.value;
+  });
+  $("#principal").addEventListener("click", function (ev) {
+    if (!S.aberto || S.aberto.tipo !== "lote") return;
+    var L = S.lote;
+    if (ev.target.closest("#lote-rodar")) return rodarLote();
+    if (ev.target.closest("#lote-parar")) { L.parar = true; return; }
+    var b = ev.target.closest("[data-lote]");
+    if (!b) return;
+    var acao = b.getAttribute("data-lote"), it = L.itens[+b.getAttribute("data-k")];
+    if (acao === "abrir") {
+      var alvo = it.ref;
+      abrir({ tipo: "assunto", id: it.assunto });
+      if (S.aberto && S.aberto.tipo === "assunto") S.expandidas.add(alvo);
+      return;
+    }
+    if (acao === "ignorar") it.estado = "ignorada";
+    if (acao === "aplicar") aplicarItem(it);
+    if (acao === "aplicar-todas") L.itens.forEach(aplicarItem);
+    if (acao === "ia-uma") { equilibrarItem(it).then(renderLote); }
+    if (acao === "ia-todas") {
+      var fila = L.itens.filter(function (x) { return x.estado === "aberto" && !x.questao; });
+      L.rodando = true; L.parar = false;
+      (function proximo(j) {
+        if (L.parar || j >= fila.length) { L.rodando = false; L.progresso = ""; return renderLote(); }
+        L.progresso = (j + 1) + "/" + fila.length; renderLote();
+        equilibrarItem(fila[j]).then(function () { proximo(j + 1); });
+      })(0);
+    }
+    renderLote(); atualizarBarra(); renderLateralLote();
+  });
+  function renderLateralLote() { S.assuntos.forEach(atualizarMeta); renderLateral(); }
 
   /* ---------------- Séries ---------------- */
   function renderSeries() {

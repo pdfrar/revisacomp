@@ -36,7 +36,7 @@
     "embaralhar": false,
     "questoes": [
       { "pergunta": "A função `desenhar triângulo` tem **3** blocos “avançar”. Quantas vezes o artista avança neste programa?", "blocos": "quando executar\ndesenhar triângulo()\ndesenhar triângulo()", "opcoes": ["6", "3", "2", "9"], "explicacao": "2 chamadas × 3 avanços = 6." },
-      { "pergunta": "O que este programa desenha?", "blocos": "definir função desenhar quadrado\n  repetir 4 vezes\n    avançar 100 pixels\n    virar à direita 90 graus\nquando executar\navançar 50 pixels", "opcoes": ["Só uma linha de 50 pixels: a função nunca foi chamada", "Um quadrado", "Um quadrado e uma linha", "Nada, dá erro"], "explicacao": "Definir não desenha. Sem a chamada, os blocos da função não rodam." },
+      { "pergunta": "O que este programa desenha?", "blocos": "definir função desenhar quadrado\n  repetir 4 vezes\n    avançar 100 pixels\n    virar à direita 90 graus\nquando executar\navançar 50 pixels", "opcoes": ["Só uma linha: a função nunca foi chamada", "Um quadrado e depois a linha de 50 pixels", "Um quadrado só, a linha não aparece", "Nada, o programa dá erro e para"], "explicacao": "Definir não desenha. Sem a chamada, os blocos da função não rodam." },
       { "pergunta": "Quantos **quadrados** este programa desenha?", "blocos": "quando executar\nrepetir 3 vezes\n  desenhar quadrado()\n  pular para frente 120 pixels", "opcoes": ["3", "1", "4", "12"], "explicacao": "O repetir roda 3 vezes, e em cada volta há uma chamada." }
     ]
   }

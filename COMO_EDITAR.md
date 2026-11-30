@@ -171,6 +171,9 @@ Em `revisacomp.vercel.app/admin`, com a senha do painel, dá para:
 - **✨ em cada questão:** descreva o que quer mudar (“deixe mais fácil”, “troque o contexto para futebol”, “transforme em aberta”) e o ChatGPT devolve uma nova versão. Você vê o **antes e o depois** e escolhe se usa.
 - **✨ Gerar com IA:** cria questões novas a partir da explicação do assunto, sem repetir as do banco.
 - **🔍 Revisar com IA:** procura gabarito errado, questão ambígua, conta errada e linguagem difícil, e sugere a correção.
+- **🔍 Analisar vários assuntos** (no topo da lista): roda uma análise em todos os assuntos, numa série ou nos assuntos de uma prova.
+  - **📏 Certa maior que as erradas**: sem IA e de graça. Lista as questões em que a alternativa certa é bem mais longa que as outras (o aluno acertaria pelo tamanho). Em cada uma dá para abrir a questão ou pedir **✨ Equilibrar com IA** só para ela.
+  - **✨ IA: equilibrar o tamanho** e **🔍 IA: revisão completa**: uma chamada ao ChatGPT por assunto; as sugestões aparecem com antes e depois, e você aplica uma por uma ou todas.
 - Editar a **explicação** (`assunto.md`), as **atividades** (JSON) e as **séries**.
 - **Criar e editar provas** (data, recado, assuntos, número de fechadas e abertas) e **criar assuntos novos**.
 

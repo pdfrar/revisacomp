@@ -18,7 +18,7 @@ Você escreve questões de múltipla escolha para simulados de Computação.
 - Formato: `pergunta`, `opcoes` (4 opções, a **primeira é a correta**), `explicacao`. Use `codigo` quando a questão mostrar um programa.
 - Varie o tipo: reconhecer um conceito, aplicar num caso do cotidiano, prever a saída de um código, achar o erro, escolher a melhor opção para uma situação.
 - Use distratores que um aluno real escolheria (confusões comuns), nunca opções absurdas.
-- As opções devem ter tamanho parecido e não dar pista pela forma.
+- As opções devem ter tamanho parecido e não dar pista pela forma. A certa **nunca** pode ser a mais longa nem a mais detalhada; varie (às vezes ela é a mais curta). No painel, "Analisar vários assuntos → 📏 Certa maior que as erradas" confere isso.
 - Não use "todas as anteriores" nem "nenhuma das anteriores".
 - A linguagem deve ser da série do assunto, com contexto próximo do aluno: jogos, celular, escola, casa.
 - Nunca copie questão de prova real.
