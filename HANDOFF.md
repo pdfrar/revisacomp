@@ -17,6 +17,8 @@
 - **Etapa 2 feita localmente (ainda sem commit):** nova identidade (logo vetorial, paleta índigo/âmbar, fonte Nunito), guias visuais no lugar de texto, caixas `:::destaque`, ordenar por arrastar, simulado 7 fechadas + 3 abertas (autocorreção, com encaixe para IA), novos componentes (`colorir`, `cesar`, `:::blocos`, `:::grafo`). Conteúdo novo: 7º (grafos ×2, funções), 8º (design persuasivo, IA, dados e viés), 9º (criptografia, César; grafos vem do 7º). Provas do 4º bimestre criadas para 6º a 9º, sem data.
 - **Windows:** o build agora aceita arquivos com CRLF e não usa mais `fs.cpSync` (quebrava sem erro no Node 24 com acentos no caminho). O `.gitattributes` força LF.
 
+- **Painel /admin com IA (branch `admin-ia`, ainda sem commit):** login por senha, edição de questões, explicação, atividades, provas e séries; ChatGPT para alterar, gerar e revisar questões. Salvar = commit na `main` pela API do GitHub. Funções em `api/` (`login.js`, `conteudo.js`, `ia.js`, helpers em `api/_lib/`). O `scripts/dev.js` roda essas funções localmente e lê o `.env.local`. Variáveis: ver `.env.example` e COMO_EDITAR.md. Testado só no modo local (sem GitHub e sem chave da OpenAI).
+
 ## Próximos passos
 
 1. **Mesclar o PR #1** na `main`. Assim a Vercel passa a publicar pelo GitHub, e o deploy local deixa de ser a produção.

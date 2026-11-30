@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel · Revisa Comp</title>
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
+<link rel="stylesheet" href="/assets/admin.css">
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form id="login-form" class="login-card">
+    <img src="/assets/logo.svg" alt="" width="56" height="56">
+    <h1>Revisa<span>Comp</span> · Painel</h1>
+    <label>Senha<input type="password" id="login-senha" autocomplete="current-password" required autofocus></label>
+    <button type="submit" class="btn btn-primary">Entrar</button>
+    <p id="login-erro" class="erro" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" class="app" hidden>
+  <header class="top">
+    <button type="button" class="btn-icon menu-btn" id="menu-btn" aria-label="Abrir lista">☰</button>
+    <a class="marca" href="/admin"><img src="/assets/logo.svg" alt="" width="30" height="30"><b>Revisa<span>Comp</span></b> Painel</a>
+    <span id="modo" class="modo"></span>
+    <span class="espaco"></span>
+    <span id="publicacao" class="publicacao" aria-live="polite"></span>
+    <a class="btn btn-ghost btn-sm" href="/" target="_blank" rel="noopener">Ver site ↗</a>
+    <button type="button" class="btn btn-ghost btn-sm" id="sair">Sair</button>
+  </header>
+  <aside class="lateral" id="lateral"></aside>
+  <main class="principal" id="principal"></main>
+  <div class="barra-salvar" id="barra-salvar" hidden>
+    <span id="barra-texto">Alterações não salvas</span>
+    <input type="text" id="barra-msg" placeholder="O que mudou? (opcional)" maxlength="150">
+    <button type="button" class="btn btn-ghost" id="descartar">Descartar</button>
+    <button type="button" class="btn btn-primary" id="salvar">Salvar e publicar</button>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="/assets/admin.js"></script>
+</body>
+</html>
