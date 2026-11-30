@@ -163,6 +163,38 @@ npm run dev        → abre em http://localhost:3000
 npm run check      → só confere se o conteúdo está sem erros
 ```
 
+## Painel /admin (editar pelo navegador, com IA)
+
+Em `revisacomp.vercel.app/admin`, com a senha do painel, dá para:
+
+- **Editar as questões** de cada assunto: pergunta, opções (a marcada ✔ CERTA é a primeira), explicação, código, blocos, gabarito e critérios das abertas. Também reordenar, duplicar e apagar.
+- **✨ em cada questão:** descreva o que quer mudar (“deixe mais fácil”, “troque o contexto para futebol”, “transforme em aberta”) e o ChatGPT devolve uma nova versão. Você vê o **antes e o depois** e escolhe se usa.
+- **✨ Gerar com IA:** cria questões novas a partir da explicação do assunto, sem repetir as do banco.
+- **🔍 Revisar com IA:** procura gabarito errado, questão ambígua, conta errada e linguagem difícil, e sugere a correção.
+- Editar a **explicação** (`assunto.md`), as **atividades** (JSON) e as **séries**.
+- **Criar e editar provas** (data, recado, assuntos, número de fechadas e abertas) e **criar assuntos novos**.
+
+Nada vai para o site até clicar em **Salvar e publicar**. Cada salvamento vira um commit na `main` do GitHub, e a Vercel reconstrói o site em 1 ou 2 minutos (o painel mostra “Publicando…” e depois “✔ Publicado”). Antes de salvar, o painel confere o arquivo com as mesmas regras do `npm run check`, para um erro não derrubar o site. Se você e outra pessoa (ou o GitHub pelo celular) mexerem no mesmo arquivo ao mesmo tempo, o painel avisa em vez de apagar a mudança do outro.
+
+### Configurar (uma vez)
+
+Na Vercel, em **Settings → Environment Variables** do projeto `revisacomp` (ambiente Production), cadastre:
+
+| Variável | O que é |
+|---|---|
+| `ADMIN_PASSWORD` | A senha do painel (mínimo 8 caracteres; use uma forte) |
+| `OPENAI_API_KEY` | A chave da OpenAI. Fica só no servidor: o navegador nunca vê |
+| `GITHUB_TOKEN` | Token *fine-grained* do GitHub, só no repositório `pdfrar/revisacomp`, com **Contents: Read and write** e **Commit statuses: Read** |
+| `OPENAI_MODEL` | Opcional. O modelo do ChatGPT (padrão `gpt-5-mini`) |
+
+Depois de cadastrar, faça um novo deploy para as variáveis valerem.
+
+### Testar no computador
+
+Copie `.env.example` para `.env.local` e preencha `ADMIN_PASSWORD` e `OPENAI_API_KEY` (sem `GITHUB_TOKEN`). Rode `npm run dev` e abra `http://localhost:3000/admin`. Nesse modo, o painel grava nos arquivos da pasta `conteudo/` e gera o site local de novo. Para publicar, faça commit e push.
+
+> Os bancos do 6º ano estão escritos sem espaços. No primeiro salvamento pelo painel, o arquivo inteiro é reescrito no formato com espaços (uma questão por linha). O conteúdo não muda.
+
 ## Correção das abertas por IA (futuro)
 
 O site já tem o ponto de encaixe: basta definir `window.RevisaComp.corretor` como uma função que recebe a questão e o texto do aluno e devolve `{ nota: 1 | 0.5 | 0, comentario }`. A chave da OpenAI **não pode** ficar no navegador: a chamada ao ChatGPT tem que passar por uma função da Vercel (pasta `api/`). Enquanto isso não existir, vale a autocorreção.
