@@ -1,6 +1,7 @@
 // Gera o site em dist/ a partir de conteudo/ e public/.
 // Uso: node scripts/build.js          (gera o site)
 //      node scripts/build.js --check  (só confere o conteúdo, sem gerar)
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,15 +23,32 @@ const aviso = (onde, msg) => avisos.push(`! ${onde}: ${msg}`);
 /* ---------------- Markdown ---------------- */
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+// Só links http(s), mailto, âncoras e caminhos relativos; o resto (javascript:, data:…) vira texto.
+function urlSegura(u) {
+  const t = String(u).replace(/[\u0000-\u0020\u007f-\u009f]/g, "").toLowerCase(); // navegadores ignoram esses caracteres no esquema
+  if (/^(https?|mailto):/.test(t)) return true;
+  const doisPontos = t.indexOf(":");
+  if (doisPontos === -1) return true; // relativo, sem esquema
+  const corte = t.search(/[/?#]/);
+  return corte !== -1 && corte < doisPontos; // ex.: /pagina?x=a:b
+}
+
 const md = new Marked({
   gfm: true,
   renderer: {
+    // HTML escrito direto no conteúdo é mostrado como texto, nunca executado
+    html({ text }) { return esc(text); },
+    image({ href, title, text }) {
+      if (!urlSegura(href) || /^mailto:/i.test(href)) return esc(text);
+      return `<img src="${esc(href)}" alt="${esc(text)}"${title ? ` title="${esc(title)}"` : ""} loading="lazy">`;
+    },
     code({ text, lang }) {
       const plain = lang && lang !== "python" && lang !== "py";
       return `<pre class="code"${plain ? ' data-hl="1"' : ""}>${esc(text)}</pre>\n`;
     },
     link({ href, title, tokens }) {
       const text = this.parser.parseInline(tokens);
+      if (!urlSegura(href)) return text;
       const ext = /^https?:\/\//.test(href);
       return `<a href="${esc(href)}"${title ? ` title="${esc(title)}"` : ""}${ext ? ' target="_blank" rel="noopener"' : ""}>${text}</a>`;
     },
@@ -46,6 +64,13 @@ const block = (s) => md.parse(String(s ?? ""));
 const inline = (s) => md.parseInline(String(s ?? ""));
 
 // Blocos especiais  :::nome Título opcional  …  :::
+// O HTML de cada bloco é guardado à parte e volta no lugar do marcador depois do Markdown,
+// porque o Markdown escapa qualquer HTML cru (inclusive o que viesse do conteúdo).
+const guardados = [];
+const marcador = (html) => `\n\nRCDIRETIVA${guardados.push(html) - 1}RC\n\n`;
+const restaurar = (html) => html.replace(/<p>RCDIRETIVA(\d+)RC<\/p>\n?/g, (_, i) => guardados[+i]);
+const blockComDiretivas = (src) => restaurar(block(directives(src)));
+
 function directives(src) {
   const lines = src.split("\n");
   const out = [];
@@ -56,7 +81,7 @@ function directives(src) {
     const body = [];
     i++;
     while (i < lines.length && !/^:::\s*$/.test(lines[i])) body.push(lines[i++]);
-    out.push("", renderDirective(nome, arg.trim(), body.join("\n")), "");
+    out.push(marcador(renderDirective(nome, arg.trim(), body.join("\n"))));
   }
   return out.join("\n");
 }
@@ -190,11 +215,11 @@ function sections(body) {
   const parts = body.split(/^## /m);
   const intro = parts.shift();
   return {
-    intro: intro.trim() ? block(directives(intro)) : "",
+    intro: intro.trim() ? blockComDiretivas(intro) : "",
     list: parts.map((p) => {
       const [title, ...rest] = p.split("\n");
       const t = title.trim();
-      return { id: slugify(t), title: t, html: block(directives(rest.join("\n"))) };
+      return { id: slugify(t), title: t, html: blockComDiretivas(rest.join("\n")) };
     }),
   };
 }
@@ -207,6 +232,10 @@ const readJSON = (f, onde) => {
 
 const series = readJSON(path.join(CONTEUDO, "series.json"), "conteudo/series.json") || [];
 const serieById = Object.fromEntries(series.map((s) => [s.id, s]));
+series.forEach((s) => {
+  if (!/^[a-z0-9-]+$/.test(s.id || "")) erro("conteudo/series.json", `id de série inválido: "${s.id}" (use letras minúsculas, números e hífen)`);
+  if (!/^#[0-9a-fA-F]{3,8}$/.test(s.cor || "")) erro("conteudo/series.json", `cor da série ${s.id} deve ser no formato #RRGGBB`);
+});
 
 const INLINE_FIELDS = new Set(["criterios", "titulo", "dica", "texto", "porque", "pergunta", "opcoes", "explicacao", "passos", "fim", "rotulo", "curto", "descricao", "nota", "notaErro", "selo", "rotulos", "rotuloResposta"]);
 const BLOCK_FIELDS = new Set(["enunciado", "solucao", "gabarito"]);
@@ -270,6 +299,9 @@ for (const serie of fs.existsSync(dirProvas) ? fs.readdirSync(dirProvas).sort() 
     p.assuntos = (p.assuntos || []).map((x) => (typeof x === "string" ? { id: x } : x));
     p.fechadas = p.fechadas ?? PADRAO_FECHADAS;
     p.abertas = p.abertas ?? PADRAO_ABERTAS;
+    for (const k of ["fechadas", "abertas"]) {
+      if (!Number.isInteger(p[k]) || p[k] < 0) { erro(onde, `"${k}" deve ser um número inteiro (ex.: 7)`); p[k] = 0; }
+    }
     let nf = 0, na = 0;
     p.assuntos.forEach((x) => {
       const a = assuntoById[x.id];
@@ -623,9 +655,27 @@ function copiar(de, para) {
   }
 }
 copiar(path.join(ROOT, "public"), DIST);
+// Content-Security-Policy por página: só roda script do próprio site e os scripts embutidos
+// desta página (pelo hash). Um HTML injetado no conteúdo não consegue executar nada.
+function comCsp(html) {
+  const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map((m) => `'sha256-${crypto.createHash("sha256").update(m[1]).digest("base64")}'`);
+  const csp = [
+    "default-src 'self'",
+    `script-src 'self' ${hashes.join(" ")}`.trim(),
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src https://fonts.gstatic.com",
+    "img-src 'self' data: https:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; ");
+  return html.replace('<meta charset="UTF-8">', `<meta charset="UTF-8">\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);
+}
 for (const [rel, html] of Object.entries(pages)) {
   const f = path.join(DIST, rel);
   fs.mkdirSync(path.dirname(f), { recursive: true });
-  fs.writeFileSync(f, html);
+  fs.writeFileSync(f, comCsp(html));
 }
 console.log(`✔ Site gerado em dist/: ${Object.keys(pages).length} página(s), ${assuntos.length} assunto(s), ${provas.length} prova(s).`);

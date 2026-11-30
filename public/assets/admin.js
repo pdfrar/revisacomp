@@ -116,7 +116,7 @@
     $("#login").hidden = true;
     $("#app").hidden = false;
     $("#principal").innerHTML = '<p class="vazio carregando">Carregando conteúdo </p>';
-    return api("GET", "/api/conteudo").then(function (r) {
+    return api("GET", "/api/login").then(function (l) { S.ia = Boolean(l.ia); return api("GET", "/api/conteudo"); }).then(function (r) {
       S.modo = r.modo;
       var m = $("#modo");
       m.className = "modo " + r.modo;
@@ -334,7 +334,8 @@
         if (r.estado === "success") { el.className = "publicacao ok"; el.innerHTML = "✔ Publicado no site"; return; }
         if (r.estado === "failure" || r.estado === "error") {
           el.className = "publicacao falha";
-          el.innerHTML = '✘ O build falhou. <a href="' + esc(r.link || url) + '" target="_blank" rel="noopener">Ver erro</a>';
+          var link = /^https:\/\//.test(r.link || "") ? r.link : url;
+          el.innerHTML = '✘ O build falhou. <a href="' + esc(link) + '" target="_blank" rel="noopener">Ver erro</a>';
           return;
         }
         if (Date.now() - inicio > 6 * 60 * 1000) { el.innerHTML = '<a href="' + esc(url) + '" target="_blank" rel="noopener">Ver commit</a>'; return; }
@@ -714,8 +715,8 @@
     return '<div class="painel pilha" id="form-prova">' +
       '<label>Título<input type="text" data-p="titulo" value="' + esc(p.titulo || "") + '"></label>' +
       '<div class="grade-2"><label>Data<input type="date" data-p="data" value="' + esc(p.data || "") + '"><span class="dica">Em branco = "Data a definir".</span></label>' +
-      '<div class="grade-2"><label>Fechadas<input type="number" min="0" max="30" data-p="fechadas" value="' + (p.fechadas != null ? p.fechadas : 7) + '"></label>' +
-      '<label>Abertas<input type="number" min="0" max="30" data-p="abertas" value="' + (p.abertas != null ? p.abertas : 3) + '"></label></div></div>' +
+      '<div class="grade-2"><label>Fechadas<input type="number" min="0" max="30" data-p="fechadas" value="' + esc(p.fechadas != null ? p.fechadas : 7) + '"></label>' +
+      '<label>Abertas<input type="number" min="0" max="30" data-p="abertas" value="' + esc(p.abertas != null ? p.abertas : 3) + '"></label></div></div>' +
       '<label>Recado do professor <small>(opcional, aparece no topo da página da prova)</small><textarea data-p="observacao" rows="3">' + esc(p.observacao || "") + "</textarea></label>" +
       "<div><label>Assuntos que caem na prova</label>" + seletorAssuntos(ids) + '<p class="dica" id="prova-contagem"></p></div></div>';
   }
@@ -864,7 +865,6 @@
 
   /* ---------------- Começo ---------------- */
   api("GET", "/api/login").then(function (r) {
-    S.ia = r.ia;
     if (r.logado) iniciar(); else mostrarLogin();
   }).catch(function (e) {
     document.body.innerHTML = '<p class="erro" style="padding:30px">Não consegui falar com o servidor: ' + esc(e.message) + "</p>";

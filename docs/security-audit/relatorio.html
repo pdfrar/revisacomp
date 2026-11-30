@@ -1,0 +1,382 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório de Auditoria de Segurança — Revisa Comp</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Nunito", "Segoe UI", "DejaVu Sans", "Liberation Sans", Arial, sans-serif; color: #141B34; font-size: 10.5pt; line-height: 1.45; }
+h1, h2, h3 { line-height: 1.2; margin: 0; }
+h2 { font-size: 17pt; margin: 0 0 10px; color: #141B34; border-bottom: 3px solid #4B4DED; padding-bottom: 6px; }
+h3 { font-size: 12.5pt; margin: 16px 0 8px; }
+p { margin: 0 0 8px; }
+code, pre { font-family: "DejaVu Sans Mono", "Liberation Mono", Consolas, monospace; }
+code { font-size: 8.8pt; background: #EEF0F7; padding: 0 4px; border-radius: 4px; }
+.quebra { break-before: page; }
+.chip { display: inline-block; color: #fff; font-weight: 800; font-size: 8pt; padding: 2px 8px; border-radius: 99px; white-space: nowrap; letter-spacing: .02em; }
+
+/* Capa */
+.capa { height: 247mm; display: flex; flex-direction: column; }
+.capa .faixa { background: linear-gradient(135deg, #4B4DED, #2B2DA8); color: #fff; border-radius: 14px; padding: 34px 30px 30px; }
+.capa .kicker { text-transform: uppercase; letter-spacing: .12em; font-size: 9pt; font-weight: 800; opacity: .85; margin-bottom: 10px; }
+.capa h1 { font-size: 25pt; font-weight: 900; }
+.capa .sub { margin-top: 12px; font-size: 11pt; opacity: .92; }
+.capa .dados { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; }
+.capa .dados div { background: #F4F6FD; border-radius: 10px; padding: 10px 12px; }
+.capa .dados b { display: block; font-size: 8pt; text-transform: uppercase; color: #59627F; letter-spacing: .05em; }
+.tabela-simples { width: 100%; border-collapse: collapse; font-size: 9pt; }
+.tabela-simples td { padding: 4px 8px; border-bottom: 1px solid #E3E6F0; vertical-align: top; }
+.tabela-simples td:first-child { font-weight: 800; width: 30%; color: #3A4260; }
+.capa ul { margin: 4px 0 0; padding-left: 18px; font-size: 9pt; }
+
+/* Resumo */
+.kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 6px 0 14px; }
+.kpi { border-radius: 10px; padding: 10px 8px; color: #fff; text-align: center; }
+.kpi b { display: block; font-size: 20pt; font-weight: 900; line-height: 1; }
+.kpi span { font-size: 8pt; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.graficos { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.graficos .graf { max-width: 125mm; display: block; margin: 0 auto; }
+.cartao { border: 1px solid #E3E6F0; border-radius: 12px; padding: 12px 14px; break-inside: avoid; }
+.cartao h3 { margin-top: 0; }
+.graf { width: 100%; height: auto; }
+.graf .lg { font-size: 11px; fill: #141B34; font-family: inherit; }
+.graf .n { font-weight: 800; }
+.graf .tot { font-size: 30px; font-weight: 900; fill: #141B34; }
+.graf .tot-l { font-size: 11px; fill: #59627F; }
+.destaque { background: #FFF7E6; border-left: 4px solid #D97706; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+
+/* Fortes / fracos */
+.forte { border-left: 4px solid #059669; background: #F0FBF6; border-radius: 8px; padding: 8px 12px; margin-bottom: 7px; break-inside: avoid; }
+.forte b { color: #065F46; }
+.forte .ev { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; color: #047857; display: block; margin: 2px 0 3px; }
+.fraco { border-left: 4px solid #B91C1C; background: #FEF4F4; border-radius: 8px; padding: 8px 12px; margin-bottom: 7px; break-inside: avoid; }
+
+/* Achados */
+table.achados { width: 100%; border-collapse: collapse; font-size: 9pt; margin: 4px 0 10px; }
+table.achados thead { display: table-header-group; }
+table.achados th { background: #141B34; color: #fff; text-align: left; padding: 6px 8px; font-size: 8.5pt; }
+table.achados td { padding: 7px 8px; border-bottom: 1px solid #E3E6F0; vertical-align: top; }
+table.achados tr { break-inside: avoid; }
+table.achados td.loc { font-family: "DejaVu Sans Mono", monospace; font-size: 7.8pt; width: 34%; word-break: break-word; }
+table.achados td.sev { width: 13%; }
+.na { color: #59627F; background: #F4F6FD; border-radius: 8px; padding: 8px 12px; font-size: 9.5pt; }
+.det { border: 1px solid #E3E6F0; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; break-inside: avoid; }
+.det h4 { margin: 0 0 6px; font-size: 11pt; display: flex; gap: 8px; align-items: center; }
+.det .loc { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; color: #3A4260; margin-bottom: 6px; }
+.det pre { background: #1D2340; color: #E8EBFF; padding: 8px 10px; border-radius: 6px; font-size: 7.6pt; white-space: pre-wrap; word-break: break-word; margin: 4px 0 8px; }
+.det dl { margin: 0; display: grid; grid-template-columns: 92px 1fr; gap: 3px 10px; font-size: 9pt; }
+.det dt { font-weight: 800; color: #59627F; }
+.det dd { margin: 0; }
+
+/* Recomendações */
+.rec { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; padding: 9px 0; border-bottom: 1px solid #E3E6F0; break-inside: avoid; }
+.rec .p { background: #4B4DED; color: #fff; font-weight: 900; text-align: center; border-radius: 8px; padding: 6px 0; }
+
+/* Issues */
+.issue { margin-bottom: 14px; }
+.issue pre { background: #F7F8FC; border: 1px solid #D9DDEA; border-radius: 8px; padding: 10px 12px; font-size: 7.8pt; line-height: 1.4; white-space: pre-wrap; word-break: break-word; margin: 0; }
+</style></head><body>
+
+<section class="capa">
+  <div class="faixa">
+    <div class="kicker">Auditoria de segurança</div>
+    <h1>Relatório de Auditoria de Segurança — Revisa Comp</h1>
+    <div class="sub">Isolamento de dados · Permissões · IDOR · Chaves expostas · XSS</div>
+  </div>
+  <div class="dados">
+    <div><b>Data</b>30/11/2026</div>
+    <div><b>Versão auditada</b>4971d8e (main)</div>
+    <div><b>Achados</b>9 (1 média, 5 baixa, 3 informativa)</div>
+  </div>
+  <div class="forte" style="margin-bottom:12px"><b>✔ Situação:</b> Todos os 9 achados foram corrigidos no branch seguranca-auditoria. O limite de login entre servidores (A1) depende também da regra de rate limit da Vercel Firewall, publicada pelo dono do projeto.</div>
+  <h3>Stack detectada</h3>
+  <table class="tabela-simples"><tr><td>Linguagem</td><td>JavaScript (Node.js ≥ 20, ESM) no build e nas funções; JavaScript puro (ES5) no navegador</td></tr><tr><td>Framework</td><td>Nenhum. Gerador de site estático próprio (scripts/build.js) com a lib marked para Markdown</td></tr><tr><td>Backend</td><td>Funções serverless da Vercel em api/ (Node puro, sem framework)</td></tr><tr><td>Banco de dados / ORM</td><td>Nenhum. O conteúdo são arquivos .md/.json no repositório GitHub, lidos e gravados pela API do GitHub (ou pelo disco no modo local)</td></tr><tr><td>Autenticação</td><td>Senha única de administrador (ADMIN_PASSWORD) + cookie de sessão assinado com HMAC-SHA256 (api/_lib/auth.js)</td></tr><tr><td>Frontend</td><td>Site público estático (public/assets/app.js) e painel /admin (public/admin.html + admin.js)</td></tr><tr><td>Integrações</td><td>OpenAI Chat Completions (OPENAI_API_KEY) e API do GitHub (GITHUB_TOKEN), só no servidor</td></tr><tr><td>Deploy</td><td>Vercel (vercel.json). Não há Dockerfile, docker-compose, CI, Helm nem Terraform</td></tr></table>
+  <h3>Escopo auditado</h3>
+  <ul><li>api/login.js, api/conteudo.js, api/ia.js</li><li>api/_lib/auth.js, http.js, store.js, validar.js</li><li>scripts/build.js, scripts/dev.js</li><li>public/admin.html, public/assets/admin.js, public/assets/app.js</li><li>vercel.json, .gitignore, .env.example, package.json</li><li>Histórico git completo (git log --all -p) e bundle gerado em dist/</li></ul>
+</section>
+
+<section class="quebra">
+  <h2>Nota metodológica</h2>
+  <p>Cada categoria foi traduzida para o equivalente da stack detectada. Os achados vêm da leitura completa dos arquivos do escopo e de testes práticos (servidor local, requisições à API em produção sem sessão e execução do marked). Nada aqui é especulação: cada item cita arquivo e linha.</p>
+  <table class="tabela-simples"><tr><td>1. Banco sem tranca</td><td>Não há banco nem multi-inquilino: o site tem um único dono (o professor) e todo o conteúdo é público por definição. O &quot;isolamento&quot; equivalente é a sessão de administrador exigida para ler/gravar pela API. Verificado que nenhuma rota de listagem ou leitura responde sem sessão.</td></tr><tr><td>2. Permissão no navegador</td><td>Cruzados todos os gates do painel (botões de IA desabilitados, bloqueio de apagar assunto usado em prova, validação de formulários) com os handlers de api/. Verificado se cada operação privilegiada exige sessão no servidor e se a autenticação resiste a abuso.</td></tr><tr><td>3. IDOR</td><td>Os &quot;objetos&quot; são arquivos referenciados por caminho (?path= e mudancas[].path). Como só existe um papel (admin), IDOR clássico não se aplica; foi verificado se o caminho pode escapar de conteudo/ (path traversal) em todos os handlers.</td></tr><tr><td>4. Chaves expostas</td><td>Busca por padrões de chave (sk-, github_pat_, ghp_, senhas, chaves privadas) na árvore, no histórico git inteiro, no bundle dist/ e nos arquivos .env; checagem de defaults inseguros e de validação na inicialização.</td></tr><tr><td>5. XSS</td><td>Todos os innerHTML/insertAdjacentHTML de app.js e admin.js, o renderer do marked no build.js, interpolações em templates do build e o caminho das sugestões da IA até o site. Testado na prática se o marked deixa passar HTML cru e links javascript:.</td></tr></table>
+  <h3>Escala de severidade</h3>
+  <table class="tabela-simples">
+    <tr><td><span class="chip" style="background:#B91C1C">Crítica</span></td><td>Explorável sem pré-condição, com dano amplo e imediato.</td></tr>
+    <tr><td><span class="chip" style="background:#EA580C">Alta</span></td><td>Explorável remotamente com pouca pré-condição.</td></tr>
+    <tr><td><span class="chip" style="background:#D97706">Média</span></td><td>Explorável pela internet, mas o sucesso depende de outro fator (ex.: força da senha).</td></tr>
+    <tr><td><span class="chip" style="background:#2563EB">Baixa</span></td><td>Exige acesso privilegiado prévio, rede local ou serve de defesa em profundidade.</td></tr>
+    <tr><td><span class="chip" style="background:#6B7280">Informativa</span></td><td>Boa prática ou fragilidade sem caminho de exploração conhecido.</td></tr>
+  </table>
+</section>
+
+<section class="quebra">
+  <h2>Resumo executivo</h2>
+  <div class="kpis">
+    <div class="kpi" style="background:#B91C1C"><b>0</b><span>Crítica</span></div><div class="kpi" style="background:#EA580C"><b>0</b><span>Alta</span></div><div class="kpi" style="background:#D97706"><b>1</b><span>Média</span></div><div class="kpi" style="background:#2563EB"><b>5</b><span>Baixa</span></div><div class="kpi" style="background:#6B7280"><b>3</b><span>Informativa</span></div>
+    <div class="kpi" style="background:#059669"><b>11</b><span>Pontos fortes</span></div>
+  </div>
+  <div class="graficos">
+    <div class="cartao"><h3>Achados por severidade</h3><svg viewBox="0 0 360 180" class="graf" role="img" aria-label="Achados por severidade"><path d="M 90.00 20.00 A 70 70 0 0 1 135.00 36.38 L 118.28 56.29 A 44 44 0 0 0 90.00 46.00 Z" fill="#D97706" stroke="#fff" stroke-width="2"/><path d="M 135.00 36.38 A 70 70 0 1 1 29.38 125.00 L 51.89 112.00 A 44 44 0 1 0 118.28 56.29 Z" fill="#2563EB" stroke="#fff" stroke-width="2"/><path d="M 29.38 125.00 A 70 70 0 0 1 90.00 20.00 L 90.00 46.00 A 44 44 0 0 0 51.89 112.00 Z" fill="#6B7280" stroke="#fff" stroke-width="2"/>
+<text x="90" y="88" text-anchor="middle" class="tot">9</text><text x="90" y="108" text-anchor="middle" class="tot-l">achados</text><g transform="translate(200 28)"><rect width="14" height="14" rx="3" fill="#B91C1C"/><text x="22" y="12" class="lg">Crítica</text><text x="150" y="12" class="lg n" text-anchor="end">0</text></g><g transform="translate(200 54)"><rect width="14" height="14" rx="3" fill="#EA580C"/><text x="22" y="12" class="lg">Alta</text><text x="150" y="12" class="lg n" text-anchor="end">0</text></g><g transform="translate(200 80)"><rect width="14" height="14" rx="3" fill="#D97706"/><text x="22" y="12" class="lg">Média</text><text x="150" y="12" class="lg n" text-anchor="end">1</text></g><g transform="translate(200 106)"><rect width="14" height="14" rx="3" fill="#2563EB"/><text x="22" y="12" class="lg">Baixa</text><text x="150" y="12" class="lg n" text-anchor="end">5</text></g><g transform="translate(200 132)"><rect width="14" height="14" rx="3" fill="#6B7280"/><text x="22" y="12" class="lg">Informativa</text><text x="150" y="12" class="lg n" text-anchor="end">3</text></g></svg></div>
+    <div class="cartao"><h3>Achados por categoria</h3><svg viewBox="0 0 380 202" class="graf" role="img" aria-label="Achados por categoria"><text x="182" y="23" text-anchor="end" class="lg">Banco sem tranca</text>
+<rect x="190" y="8" width="150" height="22" fill="#F1F3F7" rx="3"/><text x="196" y="23" class="lg n">0</text><text x="182" y="55" text-anchor="end" class="lg">Permissão no navegador / auth</text>
+<rect x="190" y="40" width="150" height="22" fill="#F1F3F7" rx="3"/><rect x="190" y="40" width="37.5" height="22" fill="#D97706"/><rect x="227.5" y="40" width="75" height="22" fill="#2563EB"/><rect x="302.5" y="40" width="37.5" height="22" fill="#6B7280"/><text x="346" y="55" class="lg n">4</text><text x="182" y="87" text-anchor="end" class="lg">IDOR</text>
+<rect x="190" y="72" width="150" height="22" fill="#F1F3F7" rx="3"/><text x="196" y="87" class="lg n">0</text><text x="182" y="119" text-anchor="end" class="lg">Chaves expostas</text>
+<rect x="190" y="104" width="150" height="22" fill="#F1F3F7" rx="3"/><text x="196" y="119" class="lg n">0</text><text x="182" y="151" text-anchor="end" class="lg">XSS</text>
+<rect x="190" y="136" width="150" height="22" fill="#F1F3F7" rx="3"/><rect x="190" y="136" width="112.5" height="22" fill="#2563EB"/><rect x="302.5" y="136" width="37.5" height="22" fill="#6B7280"/><text x="346" y="151" class="lg n">4</text><text x="182" y="183" text-anchor="end" class="lg">Outros</text>
+<rect x="190" y="168" width="150" height="22" fill="#F1F3F7" rx="3"/><rect x="190" y="168" width="37.5" height="22" fill="#6B7280"/><text x="233.5" y="183" class="lg n">1</text></svg></div>
+  </div>
+  <div class="forte"><b>✔ Situação:</b> Todos os 9 achados foram corrigidos no branch seguranca-auditoria. O limite de login entre servidores (A1) depende também da regra de rate limit da Vercel Firewall, publicada pelo dono do projeto.</div>
+  <div class="destaque"><b>Conclusão.</b> Nenhum achado crítico ou alto. O painel protege no servidor todas as operações privilegiadas, não há segredos no código nem no histórico, e as entradas dos alunos são escapadas. O risco central é a <b>senha do /admin</b>: o login não tem limitação real de tentativas (A1), e quem entra pode publicar HTML não sanitizado para todos os alunos (A2). Corrigir P1 e P2 resolve a maior parte do risco.</div>
+  <p style="font-size:9pt;color:#59627F">Informativa usa cinza (#6B7280), pois a paleta pedida não define cor para ela.</p>
+</section>
+
+<section class="quebra">
+  <h2>Pontos fortes</h2>
+  <div class="forte"><b>✔ Toda rota privilegiada exige sessão no servidor</b><span class="ev">api/conteudo.js:14, 21 · api/ia.js:59 · api/_lib/auth.js:48-50</span>GET/POST de conteúdo e a IA chamam exigirLogin(req) antes de qualquer trabalho. Nenhum gate do painel (ex.: botão de IA desabilitado) é a única barreira: a IA também confere a chave no servidor (ia.js:44-45). Testado: sem cookie, /api/conteudo responde 401 em produção.</div><div class="forte"><b>✔ Regras do painel repetidas no servidor</b><span class="ev">api/conteudo.js:32-41 · api/_lib/validar.js · api/_lib/store.js:95</span>Apagar assunto usado em prova, conteúdo inválido e edição concorrente (sha) são barrados no backend, não só na interface. Testado localmente: 422 e 409.</div><div class="forte"><b>✔ Caminhos presos a conteudo/ (sem path traversal)</b><span class="ev">api/_lib/store.js:18-23</span>Regex de lista de permissões + proibição de &quot;..&quot; e &quot;//&quot; em toda leitura e gravação. Testado: ?path=conteudo/../package.json → 400.</div><div class="forte"><b>✔ Senha comparada em tempo constante e cookie bem configurado</b><span class="ev">api/_lib/auth.js:17-21, 30-33, 40-46</span>sha256 + timingSafeEqual; cookie HttpOnly, SameSite=Strict, Secure, assinado com HMAC-SHA256; validade conferida.</div><div class="forte"><b>✔ Proteção contra CSRF</b><span class="ev">api/_lib/http.js:32 · api/_lib/auth.js:33</span>POST/DELETE só com Content-Type JSON (força preflight CORS) e cookie SameSite=Strict.</div><div class="forte"><b>✔ Falha fechada sem senha configurada</b><span class="ev">api/_lib/auth.js:9-13</span>Sem ADMIN_PASSWORD (ou com menos de 8 caracteres) o login responde 500 em vez de aceitar um padrão. Não existe senha default.</div><div class="forte"><b>✔ Nenhum segredo no código, no histórico ou no bundle</b><span class="ev">.gitignore:5 · .env.example · git log --all -p · dist/</span>Busca por sk-, github_pat_, ghp_, senhas e chaves privadas: nada encontrado. .env* ignorado; .env.example só com valores vazios; defaults de ambiente (GITHUB_REPO, GITHUB_BRANCH, OPENAI_MODEL) não são segredos.</div><div class="forte"><b>✔ Chaves de terceiros só no servidor</b><span class="ev">api/ia.js:44-48 · api/_lib/store.js:35</span>OPENAI_API_KEY e GITHUB_TOKEN só aparecem em funções; o navegador nunca as recebe. Token do GitHub documentado como fine-grained, restrito a um repositório.</div><div class="forte"><b>✔ Entradas dos alunos sempre escapadas</b><span class="ev">public/assets/app.js:464, 781, 866, 1028, 1181</span>Nome/turma do simulado, terminal Python, simulador de DNS, comentário do corretor e cifra de César passam por esc() ou textContent.</div><div class="forte"><b>✔ Painel escapa tudo o que vem do conteúdo e da IA</b><span class="ev">public/assets/admin.js:9-10 · api/ia.js:10, 33</span>esc() cobre &amp; &lt; &gt; &quot; '; o mini-Markdown escapa antes de formatar. As respostas da IA são filtradas por lista de campos e validadas antes de chegar à tela.</div><div class="forte"><b>✔ Limites de tamanho na API</b><span class="ev">api/_lib/http.js:3-9 · api/ia.js:72-75</span>Corpo limitado a 2 MB; contexto enviado à IA truncado (24k/40k/4k caracteres), o que limita custo e abuso.</div>
+  <h2 style="margin-top:18px">Pontos fracos</h2>
+  <div class="fraco"><b>Autenticação de fator único sem freio.</b> Toda a segurança do conteúdo depende de uma senha que pode ser testada em paralelo pela internet (A1).</div>
+  <div class="fraco"><b>Conteúdo confiável demais.</b> Tudo o que o professor (ou a IA, com o aceite dele) grava vira HTML executável no site dos alunos, sem sanitização nem CSP (A2, A3, A5).</div>
+  <div class="fraco"><b>Sessão sem revogação.</b> Um cookie vazado vale por 7 dias mesmo após "Sair" (A4).</div>
+  <div class="fraco"><b>Ambiente local exposto.</b> O servidor de desenvolvimento publica o painel para a rede inteira (A6).</div>
+</section>
+
+<section class="quebra">
+  <h2>Achados detalhados por categoria</h2>
+  <h3>1. Banco sem tranca</h3><div class="na">Não se aplica à stack: não há banco de dados nem multi-inquilino. O site tem um único dono e o conteúdo é público por definição. O equivalente (sessão exigida para ler/gravar pela API) está correto: ver Pontos fortes.</div><h3>2. Permissão no navegador / auth</h3><table class="achados"><thead><tr><th>Severidade</th><th>Arquivo:linha</th><th>Descrição</th></tr></thead><tbody><tr><td class="sev"><span class="chip" style="background:#D97706">Média</span></td><td class="loc">api/login.js:16-18 · api/_lib/auth.js:11</td><td><b>A1. Login do /admin sem limitação real de tentativas</b><br>O atraso de 1 s vale só para a própria requisição. Não há contador por IP, bloqueio nem limite global, e as funções da Vercel atendem muitas requisições em paralelo: um atacante dispara centenas de tentativas simultâneas. O servidor só exige 8 caracteres de senha (auth.js:11).</td></tr><tr><td class="sev"><span class="chip" style="background:#2563EB">Baixa</span></td><td class="loc">api/_lib/auth.js:7, 31-33, 36-38 · api/login.js:22</td><td><b>A4. Sessão do painel não pode ser revogada</b><br>O token é sem estado (só validade + HMAC). &quot;Sair&quot; apaga o cookie só no navegador; um cookie copiado continua válido por até 7 dias. A única revogação é trocar ADMIN_PASSWORD.</td></tr><tr><td class="sev"><span class="chip" style="background:#2563EB">Baixa</span></td><td class="loc">scripts/dev.js:43 · api/_lib/auth.js:28-33</td><td><b>A6. Servidor de desenvolvimento expõe o painel na rede local</b><br>O npm run dev escuta em 0.0.0.0/::. Com .env.local configurado, qualquer pessoa na mesma rede (ex.: Wi-Fi da escola) acessa /admin, que no modo local grava direto nos arquivos do computador, por HTTP sem criptografia (a senha trafega em texto claro).</td></tr><tr><td class="sev"><span class="chip" style="background:#6B7280">Informativa</span></td><td class="loc">api/login.js:9-13</td><td><b>A7. GET /api/login revela a configuração sem sessão</b><br>Qualquer visitante descobre se o painel grava no GitHub e se a IA está ligada. Ajuda no reconhecimento, sem dar acesso.</td></tr></tbody></table><h3>3. IDOR</h3><div class="na">Não se aplica no sentido clássico: existe um único papel (administrador) e os objetos são arquivos acessados por caminho. A variante relevante, path traversal, foi verificada em todos os handlers e está bloqueada (store.js:18-23).</div><h3>4. Chaves expostas</h3><div class="na">Nenhum achado. Árvore de arquivos, histórico git completo, bundle dist/ e arquivos .env verificados sem segredos; não há defaults de segredo.</div><h3>5. XSS</h3><table class="achados"><thead><tr><th>Severidade</th><th>Arquivo:linha</th><th>Descrição</th></tr></thead><tbody><tr><td class="sev"><span class="chip" style="background:#2563EB">Baixa</span></td><td class="loc">scripts/build.js:25-46, 32-35, 211-224 · public/assets/app.js:98, 176, 322, 733, 810, 823, 839, 861, 1057</td><td><b>A2. Conteúdo publicado como HTML sem sanitização (inclui links javascript:)</b><br>O marked não sanitiza: HTML cru em assunto.md, banco.json ou atividades.json vai para a página como está. Testado: &quot;&lt;img src=x onerror=alert(1)&gt;&quot; sai intacto e &quot;[x](javascript:alert(1))&quot; vira &lt;a href=&quot;javascript:alert(1)&quot;&gt;. O app.js insere esses campos com innerHTML/insertAdjacentHTML.</td></tr><tr><td class="sev"><span class="chip" style="background:#2563EB">Baixa</span></td><td class="loc">scripts/build.js:271, 382, 582-587 · public/assets/admin.js:717-718</td><td><b>A3. Campos numéricos da prova interpolados sem escape</b><br>O build não confere o tipo de &quot;fechadas&quot;/&quot;abertas&quot;. Uma string com HTML num arquivo de prova vira marcação na página da prova e no formulário do painel.</td></tr><tr><td class="sev"><span class="chip" style="background:#2563EB">Baixa</span></td><td class="loc">vercel.json:7-12 · public/admin.html:1-12</td><td><b>A5. Sem Content-Security-Policy nem cabeçalhos de segurança</b><br>Nenhuma CSP, X-Content-Type-Options, Referrer-Policy ou frame-ancestors. Não é explorável sozinho, mas é a camada que conteria A2/A3 (bloqueando scripts inline e esquemas javascript:).</td></tr><tr><td class="sev"><span class="chip" style="background:#6B7280">Informativa</span></td><td class="loc">public/assets/admin.js:337</td><td><b>A9. Link do status de build aceita qualquer esquema de URL</b><br>O target_url vem do status do commit no GitHub. É escapado (sem quebra de atributo), mas um javascript: passaria.</td></tr></tbody></table><h3>6. Outros</h3><table class="achados"><thead><tr><th>Severidade</th><th>Arquivo:linha</th><th>Descrição</th></tr></thead><tbody><tr><td class="sev"><span class="chip" style="background:#6B7280">Informativa</span></td><td class="loc">scripts/dev.js:39</td><td><b>A8. Checagem de pasta do servidor local sem separador</b><br>startsWith(DIST) também aceita pastas irmãs com o mesmo prefixo (ex.: dist-backup/). O path.normalize anterior remove &quot;..&quot; iniciais, então hoje não há caminho explorável conhecido; é só fragilidade.</td></tr></tbody></table>
+</section>
+
+<section class="quebra">
+  <h2>Evidências de cada achado</h2>
+  <div class="det"><h4><span class="chip" style="background:#D97706">Média</span> A1. Login do /admin sem limitação real de tentativas</h4><div class="loc">api/login.js:16-18 · api/_lib/auth.js:11</div><pre>if (!senha || !senhaConfere(senha)) {
+  await espera(1000); // atrasa tentativas de adivinhar a senha
+  throw new ErroHttp(401, &quot;Senha errada.&quot;);
+}</pre>
+  <dl><dt>Por que</dt><dd>O atraso de 1 s vale só para a própria requisição. Não há contador por IP, bloqueio nem limite global, e as funções da Vercel atendem muitas requisições em paralelo: um atacante dispara centenas de tentativas simultâneas. O servidor só exige 8 caracteres de senha (auth.js:11).</dd><dt>Condição</dt><dd>Explorável pela internet contra https://revisacomp.vercel.app/api/login. O risco real depende da força da senha escolhida.</dd><dt>Impacto</dt><dd>Quem acertar a senha grava direto na branch main (via GITHUB_TOKEN): pode alterar ou apagar conteúdo, publicar HTML/JS para todos os alunos (ver A2) e gastar créditos da OpenAI.</dd><dt>Correção</dt><dd>Regra de rate limit da Vercel Firewall para POST /api/login (ex.: 10/min por IP) e/ou contador em Redis (Upstash) com bloqueio progressivo; exigir senha longa (≥ 16 caracteres ou frase).</dd></dl></div><div class="det"><h4><span class="chip" style="background:#2563EB">Baixa</span> A2. Conteúdo publicado como HTML sem sanitização (inclui links javascript:)</h4><div class="loc">scripts/build.js:25-46, 32-35, 211-224 · public/assets/app.js:98, 176, 322, 733, 810, 823, 839, 861, 1057</div><pre>const md = new Marked({ gfm: true, renderer: { ... } });   // build.js:25
+const inline = (s) =&gt; md.parseInline(String(s ?? &quot;&quot;));      // build.js:46
+return `&lt;a href=&quot;${esc(href)}&quot; ...&gt;`;                      // build.js:35 (sem checar o esquema)
+desc.innerHTML = p.descricao || &quot;&quot;;                          // app.js:733</pre>
+  <dl><dt>Por que</dt><dd>O marked não sanitiza: HTML cru em assunto.md, banco.json ou atividades.json vai para a página como está. Testado: &quot;&lt;img src=x onerror=alert(1)&gt;&quot; sai intacto e &quot;[x](javascript:alert(1))&quot; vira &lt;a href=&quot;javascript:alert(1)&quot;&gt;. O app.js insere esses campos com innerHTML/insertAdjacentHTML.</dd><dt>Condição</dt><dd>Exige poder de escrita no conteúdo: senha do painel (ver A1), acesso de escrita ao repositório, ou uma sugestão da IA com HTML aceita pelo professor. A pré-visualização do painel escapa o HTML (admin.js:10), então a tag aparece como texto e pode ser percebida, mas nada impede salvar.</dd><dt>Impacto</dt><dd>XSS armazenado no site público, visto por todos os alunos (ex.: redirecionar para phishing, apagar o progresso salvo no localStorage).</dd><dt>Correção</dt><dd>Sanitizar a saída do marked no build com lista de permissões (sanitize-html ou DOMPurify + jsdom) e aceitar só href http(s), mailto e relativos.</dd></dl></div><div class="det"><h4><span class="chip" style="background:#2563EB">Baixa</span> A3. Campos numéricos da prova interpolados sem escape</h4><div class="loc">scripts/build.js:271, 382, 582-587 · public/assets/admin.js:717-718</div><pre>p.fechadas = p.fechadas ?? PADRAO_FECHADAS;                      // build.js:271
+&lt;div&gt;&lt;span class=&quot;fp-n&quot;&gt;${p.fechadas}&lt;/span&gt;...                    // build.js:583
+'... data-p=&quot;fechadas&quot; value=&quot;' + (p.fechadas != null ? p.fechadas : 7) + '&quot;&gt;'  // admin.js:717</pre>
+  <dl><dt>Por que</dt><dd>O build não confere o tipo de &quot;fechadas&quot;/&quot;abertas&quot;. Uma string com HTML num arquivo de prova vira marcação na página da prova e no formulário do painel.</dd><dt>Condição</dt><dd>Só por edição direta no GitHub: o painel valida inteiro antes de salvar (api/_lib/validar.js:43).</dd><dt>Impacto</dt><dd>XSS armazenado na página da prova e no painel do professor.</dd><dt>Correção</dt><dd>No build, exigir Number.isInteger em fechadas/abertas (erro de conteúdo) e usar esc() nas interpolações; no admin.js, passar por esc().</dd></dl></div><div class="det"><h4><span class="chip" style="background:#2563EB">Baixa</span> A4. Sessão do painel não pode ser revogada</h4><div class="loc">api/_lib/auth.js:7, 31-33, 36-38 · api/login.js:22</div><pre>const DURACAO = 7 * 24 * 3600; // 7 dias
+const token = `${exp}.${assinar(String(exp))}`;
+DELETE: async (req, res) =&gt; json(res, 200, { ok: true }, { &quot;Set-Cookie&quot;: cookieSair(req) }),</pre>
+  <dl><dt>Por que</dt><dd>O token é sem estado (só validade + HMAC). &quot;Sair&quot; apaga o cookie só no navegador; um cookie copiado continua válido por até 7 dias. A única revogação é trocar ADMIN_PASSWORD.</dd><dt>Condição</dt><dd>Exige roubo prévio do cookie (HttpOnly e SameSite=Strict dificultam: precisa de acesso ao computador ou de malware).</dd><dt>Impacto</dt><dd>Acesso de administrador persistente após logout.</dd><dt>Correção</dt><dd>Segredo de sessão separado e rotacionável (SESSION_SECRET) com um número de versão da sessão; reduzir a validade para 12-24 h; documentar &quot;trocar a senha derruba todas as sessões&quot;.</dd></dl></div><div class="det"><h4><span class="chip" style="background:#2563EB">Baixa</span> A5. Sem Content-Security-Policy nem cabeçalhos de segurança</h4><div class="loc">vercel.json:7-12 · public/admin.html:1-12</div><pre>&quot;headers&quot;: [
+  { &quot;source&quot;: &quot;/assets/(.*)&quot;,
+    &quot;headers&quot;: [{ &quot;key&quot;: &quot;Cache-Control&quot;, &quot;value&quot;: &quot;public, max-age=3600&quot; }] }
+]</pre>
+  <dl><dt>Por que</dt><dd>Nenhuma CSP, X-Content-Type-Options, Referrer-Policy ou frame-ancestors. Não é explorável sozinho, mas é a camada que conteria A2/A3 (bloqueando scripts inline e esquemas javascript:).</dd><dt>Condição</dt><dd>Defesa em profundidade.</dd><dt>Impacto</dt><dd>Qualquer injeção de HTML vira execução de script sem barreira.</dd><dt>Correção</dt><dd>Adicionar cabeçalhos no vercel.json; no /admin, CSP estrita (script-src 'self'; frame-ancestors 'none'). O site público usa scripts inline (window.PAGINA e o script das provas): mover para arquivos ou usar hashes.</dd></dl></div><div class="det"><h4><span class="chip" style="background:#2563EB">Baixa</span> A6. Servidor de desenvolvimento expõe o painel na rede local</h4><div class="loc">scripts/dev.js:43 · api/_lib/auth.js:28-33</div><pre>}).listen(PORT, () =&gt; {      // dev.js:43 — escuta em todas as interfaces
+const local = (req) =&gt; /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || &quot;&quot;);</pre>
+  <dl><dt>Por que</dt><dd>O npm run dev escuta em 0.0.0.0/::. Com .env.local configurado, qualquer pessoa na mesma rede (ex.: Wi-Fi da escola) acessa /admin, que no modo local grava direto nos arquivos do computador, por HTTP sem criptografia (a senha trafega em texto claro).</dd><dt>Condição</dt><dd>Só quando o professor roda npm run dev numa rede compartilhada.</dd><dt>Impacto</dt><dd>Senha capturável na rede; tentativas de login e alteração de arquivos locais.</dd><dt>Correção</dt><dd>listen(PORT, &quot;127.0.0.1&quot;) por padrão, com variável HOST explícita para quem quiser expor.</dd></dl></div><div class="det"><h4><span class="chip" style="background:#6B7280">Informativa</span> A7. GET /api/login revela a configuração sem sessão</h4><div class="loc">api/login.js:9-13</div><pre>GET: async (req, res) =&gt; json(res, 200, {
+  logado: logado(req),
+  modo: usaGithub() ? &quot;github&quot; : &quot;local&quot;,
+  ia: Boolean(process.env.OPENAI_API_KEY),
+}),</pre>
+  <dl><dt>Por que</dt><dd>Qualquer visitante descobre se o painel grava no GitHub e se a IA está ligada. Ajuda no reconhecimento, sem dar acesso.</dd><dt>Condição</dt><dd>Sempre.</dd><dt>Impacto</dt><dd>Mínimo (vazamento de informação).</dd><dt>Correção</dt><dd>Responder modo e ia só quando logado for true.</dd></dl></div><div class="det"><h4><span class="chip" style="background:#6B7280">Informativa</span> A8. Checagem de pasta do servidor local sem separador</h4><div class="loc">scripts/dev.js:39</div><pre>const file = tries.find((f) =&gt; f.startsWith(DIST) &amp;&amp; fs.existsSync(f) &amp;&amp; ...);</pre>
+  <dl><dt>Por que</dt><dd>startsWith(DIST) também aceita pastas irmãs com o mesmo prefixo (ex.: dist-backup/). O path.normalize anterior remove &quot;..&quot; iniciais, então hoje não há caminho explorável conhecido; é só fragilidade.</dd><dt>Condição</dt><dd>Só no servidor de desenvolvimento, e só se existir pasta irmã com prefixo &quot;dist&quot;.</dd><dt>Impacto</dt><dd>Mínimo.</dd><dt>Correção</dt><dd>Comparar com DIST + path.sep (ou usar path.relative e rejeitar &quot;..&quot;).</dd></dl></div><div class="det"><h4><span class="chip" style="background:#6B7280">Informativa</span> A9. Link do status de build aceita qualquer esquema de URL</h4><div class="loc">public/assets/admin.js:337</div><pre>el.innerHTML = '✘ O build falhou. &lt;a href=&quot;' + esc(r.link || url) + '&quot; ...&gt;Ver erro&lt;/a&gt;';</pre>
+  <dl><dt>Por que</dt><dd>O target_url vem do status do commit no GitHub. É escapado (sem quebra de atributo), mas um javascript: passaria.</dd><dt>Condição</dt><dd>Exige permissão para criar commit statuses no repositório (acesso de escrita).</dd><dt>Impacto</dt><dd>Mínimo.</dd><dt>Correção</dt><dd>Aceitar só URLs https:// antes de montar o link.</dd></dl></div>
+</section>
+
+<section class="quebra">
+  <h2>Recomendações priorizadas</h2>
+  <div class="rec"><div class="p">P1</div><div><b>Limitar tentativas de login (A1)</b><br>Regra de rate limit na Vercel Firewall para POST /api/login e senha forte (≥ 16 caracteres). É a porta de entrada de todos os outros riscos.</div></div><div class="rec"><div class="p">P2</div><div><b>Sanitizar o HTML do conteúdo (A2, A3)</b><br>Sanitizador com lista de permissões no build, bloqueio de esquemas não-http(s) nos links e validação de tipo de fechadas/abertas.</div></div><div class="rec"><div class="p">P3</div><div><b>Adicionar CSP e cabeçalhos de segurança (A5)</b><br>Começar pelo /admin (CSP estrita) e depois o site público, tirando scripts inline.</div></div><div class="rec"><div class="p">P4</div><div><b>Tornar a sessão revogável (A4)</b><br>SESSION_SECRET rotacionável e validade menor.</div></div><div class="rec"><div class="p">P5</div><div><b>Endurecer o servidor local (A6, A8)</b><br>Escutar só em 127.0.0.1 e corrigir a checagem de pasta.</div></div><div class="rec"><div class="p">P6</div><div><b>Ajustes informativos (A7, A9)</b><br>Esconder a configuração sem sessão e aceitar só links https no status.</div></div>
+</section>
+
+<section class="quebra">
+  <h2>Issues para o GitHub</h2>
+  <p>Texto completo de cada issue, pronto para copiar e colar. Achados relacionados foram agrupados. O mesmo conteúdo está em <code>docs/security-audit/issues.md</code>.</p>
+  <div class="issue"><pre>--- ISSUE 1 ---
+# [Segurança] Login do /admin sem limitação de tentativas
+
+**Labels sugeridas:** security, severidade:media
+
+**Achados do relatório:** A1 (média): Login do /admin sem limitação real de tentativas
+
+## Problema
+O POST /api/login só espera 1 segundo antes de responder a uma senha errada. Não há contador por IP nem bloqueio, e as funções da Vercel atendem requisições em paralelo, então dá para testar muitas senhas ao mesmo tempo. O servidor só exige 8 caracteres de senha.
+
+## Evidência
+`api/login.js:16-18`
+```js
+if (!senha || !senhaConfere(senha)) {
+  await espera(1000); // atrasa tentativas de adivinhar a senha
+  throw new ErroHttp(401, &quot;Senha errada.&quot;);
+}
+```
+`api/_lib/auth.js:11`
+```js
+if (!senha || senha.length &lt; 8) throw new ErroHttp(500, ...);
+```
+
+## Impacto
+Quem descobrir a senha grava direto na branch `main`: altera ou apaga conteúdo, publica HTML/JS para todos os alunos e gasta créditos da OpenAI.
+
+## Sugestão de correção
+- Criar regra de rate limit na Vercel Firewall para `POST /api/login` (ex.: 10 por minuto por IP, bloqueio de 15 min).
+- Opcional: contador em Redis (Upstash) com atraso progressivo.
+- Exigir senha longa (≥ 16 caracteres) e atualizar a mensagem em `auth.js` e o COMO_EDITAR.md.
+
+## Critérios de aceite
+- [ ] 20 tentativas erradas seguidas do mesmo IP recebem 429 a partir de certo ponto
+- [ ] Tentativas em paralelo também são limitadas
+- [ ] Login correto continua funcionando depois do período de bloqueio
+- [ ] `ADMIN_PASSWORD` com menos de 16 caracteres é rejeitada na inicialização do login
+--- FIM ISSUE 1 ---</pre></div><div class="issue"><pre>--- ISSUE 2 ---
+# [Segurança] Conteúdo publicado como HTML sem sanitização
+
+**Labels sugeridas:** security, severidade:baixa
+
+**Achados do relatório:** A2 (baixa): Conteúdo publicado como HTML sem sanitização (inclui links javascript:); A3 (baixa): Campos numéricos da prova interpolados sem escape
+
+## Problema
+O build usa o `marked`, que não sanitiza: HTML cru em `assunto.md`, `banco.json` ou `atividades.json` vai para o site como está, e links `javascript:` são aceitos. O `app.js` insere esses campos com `innerHTML`. Além disso, `fechadas`/`abertas` das provas são interpolados sem escape e sem checar o tipo. Exige poder de escrita no conteúdo (painel, repositório ou sugestão da IA aceita).
+
+## Evidência
+`scripts/build.js:25-46` (renderer sem sanitização), `scripts/build.js:32-35` (href sem checar esquema)
+```js
+return `&lt;a href=&quot;${esc(href)}&quot;...&gt;${text}&lt;/a&gt;`;
+```
+`public/assets/app.js:733`
+```js
+desc.innerHTML = p.descricao || &quot;&quot;;
+```
+`scripts/build.js:583` e `public/assets/admin.js:717`
+```js
+&lt;span class=&quot;fp-n&quot;&gt;${p.fechadas}&lt;/span&gt;
+'value=&quot;' + (p.fechadas != null ? p.fechadas : 7) + '&quot;'
+```
+Testado: `md.parseInline(&quot;&lt;img src=x onerror=alert(1)&gt;&quot;)` devolve a tag intacta; `[x](javascript:alert(1))` vira `&lt;a href=&quot;javascript:alert(1)&quot;&gt;`.
+
+## Impacto
+XSS armazenado visto por todos os alunos (redirecionamento para phishing, apagar o progresso no localStorage, conteúdo falso).
+
+## Sugestão de correção
+- Passar o HTML gerado pelo marked por um sanitizador com lista de permissões no build (ex.: `sanitize-html`), mantendo as tags usadas pelas caixas especiais.
+- No renderer de links, aceitar só `http:`, `https:`, `mailto:` e caminhos relativos.
+- No build, dar erro se `fechadas`/`abertas` não forem inteiros e usar `esc()` nas interpolações; no `admin.js:717-718`, usar `esc()`.
+
+## Critérios de aceite
+- [ ] Uma questão com `&lt;img src=x onerror=alert(1)&gt;` gera página sem o atributo `onerror`
+- [ ] `[x](javascript:alert(1))` não gera link executável
+- [ ] Prova com `&quot;fechadas&quot;: &quot;&lt;b&gt;x&lt;/b&gt;&quot;` faz o `npm run check` falhar
+- [ ] Todas as páginas atuais continuam iguais (comparar o `dist/` antes e depois)
+--- FIM ISSUE 2 ---</pre></div><div class="issue"><pre>--- ISSUE 3 ---
+# [Segurança] Adicionar Content-Security-Policy e cabeçalhos de segurança
+
+**Labels sugeridas:** security, severidade:baixa
+
+**Achados do relatório:** A5 (baixa): Sem Content-Security-Policy nem cabeçalhos de segurança
+
+## Problema
+O `vercel.json` só define Cache-Control. Não há CSP, `X-Content-Type-Options`, `Referrer-Policy` nem `frame-ancestors`. É a camada que limitaria o dano de qualquer injeção de HTML.
+
+## Evidência
+`vercel.json:7-12`
+```json
+&quot;headers&quot;: [{ &quot;source&quot;: &quot;/assets/(.*)&quot;, &quot;headers&quot;: [{ &quot;key&quot;: &quot;Cache-Control&quot;, &quot;value&quot;: &quot;public, max-age=3600&quot; }] }]
+```
+
+## Impacto
+Sem barreira, uma injeção de HTML (issue de sanitização) executa script livremente.
+
+## Sugestão de correção
+- `/admin`: `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'`.
+- Todas as rotas: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
+- Site público: mover os scripts inline (`window.PAGINA`, script das provas) para arquivos ou usar hashes, depois aplicar CSP sem `unsafe-inline`.
+
+## Critérios de aceite
+- [ ] `curl -I /admin` mostra a CSP e `frame-ancestors 'none'`
+- [ ] O painel funciona sem erros de CSP no console
+- [ ] O site público funciona (atividades, simulado, Vercel Analytics) com a CSP ativa
+--- FIM ISSUE 3 ---</pre></div><div class="issue"><pre>--- ISSUE 4 ---
+# [Segurança] Sessões do painel não podem ser revogadas
+
+**Labels sugeridas:** security, severidade:baixa
+
+**Achados do relatório:** A4 (baixa): Sessão do painel não pode ser revogada
+
+## Problema
+O token de sessão é só `validade.HMAC` e dura 7 dias. &quot;Sair&quot; apaga o cookie apenas no navegador; um cookie copiado continua válido. A única forma de revogar é trocar `ADMIN_PASSWORD`.
+
+## Evidência
+`api/_lib/auth.js:7, 31-33`
+```js
+const DURACAO = 7 * 24 * 3600;
+const token = `${exp}.${assinar(String(exp))}`;
+```
+`api/login.js:22` (logout só limpa o cookie)
+
+## Impacto
+Acesso de administrador persistente depois do logout, se o cookie vazar.
+
+## Sugestão de correção
+- Criar `SESSION_SECRET` (separado da senha) e incluir uma versão de sessão no HMAC; trocar a versão revoga tudo.
+- Reduzir a validade para 12-24 h.
+- Documentar o procedimento de revogação no COMO_EDITAR.md.
+
+## Critérios de aceite
+- [ ] Trocar `SESSION_SECRET` (ou a versão) invalida cookies antigos
+- [ ] Cookie expira em no máximo 24 h
+- [ ] Procedimento documentado
+--- FIM ISSUE 4 ---</pre></div><div class="issue"><pre>--- ISSUE 5 ---
+# [Segurança] Servidor de desenvolvimento acessível pela rede local
+
+**Labels sugeridas:** security, severidade:baixa
+
+**Achados do relatório:** A6 (baixa): Servidor de desenvolvimento expõe o painel na rede local; A8 (informativa): Checagem de pasta do servidor local sem separador
+
+## Problema
+O `npm run dev` escuta em todas as interfaces. Com `.env.local` configurado, qualquer pessoa na mesma rede abre o `/admin` por HTTP (senha em texto claro) e, no modo local, o painel grava nos arquivos do computador. Também a checagem `startsWith(DIST)` não usa separador de pasta.
+
+## Evidência
+`scripts/dev.js:43`
+```js
+}).listen(PORT, () =&gt; {
+```
+`scripts/dev.js:39`
+```js
+const file = tries.find((f) =&gt; f.startsWith(DIST) &amp;&amp; ...);
+```
+
+## Impacto
+Captura da senha na rede (ex.: Wi-Fi da escola) e alteração de arquivos locais.
+
+## Sugestão de correção
+- `listen(PORT, process.env.HOST || &quot;127.0.0.1&quot;)`.
+- Trocar a checagem por `f === DIST || f.startsWith(DIST + path.sep)`.
+
+## Critérios de aceite
+- [ ] Sem `HOST`, o servidor não responde pelo IP da rede local
+- [ ] Uma pasta irmã `dist-x/` não é servida
+- [ ] `npm run dev` continua funcionando em http://localhost:3000
+--- FIM ISSUE 5 ---</pre></div><div class="issue"><pre>--- ISSUE 6 ---
+# [Segurança] Ajustes menores no painel (configuração exposta e link de status)
+
+**Labels sugeridas:** security, severidade:informativa
+
+**Achados do relatório:** A7 (informativa): GET /api/login revela a configuração sem sessão; A9 (informativa): Link do status de build aceita qualquer esquema de URL
+
+## Problema
+`GET /api/login` informa a qualquer visitante se o painel grava no GitHub e se a IA está ligada. O link &quot;Ver erro&quot; do status de build aceita qualquer esquema de URL vindo do GitHub.
+
+## Evidência
+`api/login.js:9-13`
+```js
+modo: usaGithub() ? &quot;github&quot; : &quot;local&quot;,
+ia: Boolean(process.env.OPENAI_API_KEY),
+```
+`public/assets/admin.js:337`
+```js
+'&lt;a href=&quot;' + esc(r.link || url) + '&quot; ...&gt;Ver erro&lt;/a&gt;'
+```
+
+## Impacto
+Mínimo: reconhecimento e um link que exigiria acesso de escrita ao repositório para ser abusado.
+
+## Sugestão de correção
+- Devolver `modo` e `ia` só quando `logado` for verdadeiro.
+- Montar o link só se a URL começar com `https://`.
+
+## Critérios de aceite
+- [ ] Sem sessão, `GET /api/login` devolve só `{ logado: false }`
+- [ ] Status com `target_url` não-https não gera link
+--- FIM ISSUE 6 ---</pre></div>
+</section>
+</body></html>

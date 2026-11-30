@@ -182,16 +182,33 @@ Na Vercel, em **Settings → Environment Variables** do projeto `revisacomp` (am
 
 | Variável | O que é |
 |---|---|
-| `ADMIN_PASSWORD` | A senha do painel (mínimo 8 caracteres; use uma forte) |
+| `ADMIN_PASSWORD` | A senha do painel (**mínimo 16 caracteres**; uma frase longa serve) |
+| `SESSION_SECRET` | Opcional. Segredo extra das sessões. Trocar o valor desconecta todo mundo |
 | `OPENAI_API_KEY` | A chave da OpenAI. Fica só no servidor: o navegador nunca vê |
 | `GITHUB_TOKEN` | Token *fine-grained* do GitHub, só no repositório `pdfrar/revisacomp`, com **Contents: Read and write** e **Commit statuses: Read** |
 | `OPENAI_MODEL` | Opcional. O modelo do ChatGPT (padrão `gpt-5-mini`) |
 
 Depois de cadastrar, faça um novo deploy para as variáveis valerem.
 
+### Segurança do painel
+
+- O login dura **12 horas**. Para desconectar todo mundo (por exemplo, se esqueceu o painel aberto num computador da escola), troque `SESSION_SECRET` na Vercel e faça redeploy.
+- Depois de **5 senhas erradas** o mesmo endereço espera 15 minutos. Para valer em todos os servidores da Vercel, crie também a regra da Firewall (uma vez):
+
+```
+npx vercel firewall rules add "Limite do login do painel" \
+  --condition '{"type":"path","op":"eq","value":"/api/login"}' \
+  --condition '{"type":"method","op":"eq","value":"POST"}' \
+  --action rate_limit --rate-limit-window 60 --rate-limit-requests 10 \
+  --rate-limit-keys ip --rate-limit-action rate_limit --yes --scope pedro-f5e9
+npx vercel firewall publish --scope pedro-f5e9
+```
+
+- O site tem Content-Security-Policy: HTML escrito dentro do conteúdo (por você ou sugerido pela IA) aparece como texto e nunca roda como script. Links só podem ser `https://`, `mailto:` ou do próprio site.
+
 ### Testar no computador
 
-Copie `.env.example` para `.env.local` e preencha `ADMIN_PASSWORD` e `OPENAI_API_KEY` (sem `GITHUB_TOKEN`). Rode `npm run dev` e abra `http://localhost:3000/admin`. Nesse modo, o painel grava nos arquivos da pasta `conteudo/` e gera o site local de novo. Para publicar, faça commit e push.
+Copie `.env.example` para `.env.local` e preencha `ADMIN_PASSWORD` e `OPENAI_API_KEY` (sem `GITHUB_TOKEN`). Rode `npm run dev` e abra `http://localhost:3000/admin`. O servidor local só aceita conexões deste computador; para abrir em outro aparelho da rede use `HOST=0.0.0.0 npm run dev` (sem HTTPS: não faça isso em rede pública). Nesse modo, o painel grava nos arquivos da pasta `conteudo/` e gera o site local de novo. Para publicar, faça commit e push.
 
 > Os bancos do 6º ano estão escritos sem espaços. No primeiro salvamento pelo painel, o arquivo inteiro é reescrito no formato com espaços (uma questão por linha). O conteúdo não muda.
 
