@@ -5,7 +5,7 @@ import { ErroHttp } from "./http.js";
 
 const COOKIE = "rc_admin";
 const DURACAO = 12 * 3600; // 12 horas, em segundos
-export const SENHA_MINIMA = 16;
+export const SENHA_MINIMA = 8;
 
 function chave() {
   const senha = process.env.ADMIN_PASSWORD;

@@ -185,7 +185,7 @@ Na Vercel, em **Settings → Environment Variables** do projeto `revisacomp` (am
 
 | Variável | O que é |
 |---|---|
-| `ADMIN_PASSWORD` | A senha do painel (**mínimo 16 caracteres**; uma frase longa serve) |
+| `ADMIN_PASSWORD` | A senha do painel (mínimo 8 caracteres; use uma forte) |
 | `SESSION_SECRET` | Opcional. Segredo extra das sessões. Trocar o valor desconecta todo mundo |
 | `OPENAI_API_KEY` | A chave da OpenAI. Fica só no servidor: o navegador nunca vê |
 | `GITHUB_TOKEN` | Token *fine-grained* do GitHub, só no repositório `pdfrar/revisacomp`, com **Contents: Read and write** e **Commit statuses: Read** |
