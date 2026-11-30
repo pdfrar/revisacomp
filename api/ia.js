@@ -14,7 +14,7 @@ const REGRAS = `Você ajuda um professor de Computação do Ensino Fundamental e
 FORMATO DE UMA QUESTÃO FECHADA (múltipla escolha):
 { "pergunta": "...", "opcoes": ["CERTA", "errada", "errada", "errada"], "explicacao": "..." }
 - A PRIMEIRA opção é SEMPRE a correta (o site embaralha na hora de mostrar).
-- 4 opções, de tamanho parecido, sem dar pista pela forma. Nada de "todas/nenhuma das anteriores".
+- 4 opções de tamanho parecido, sem dar pista pela forma. A certa NUNCA pode ser a mais longa nem a mais detalhada (é o erro mais comum: o aluno acerta pelo tamanho). Varie: às vezes a certa é a mais curta. Nada de "todas/nenhuma das anteriores".
 - Distratores plausíveis: confusões que um aluno real faria, nunca opções absurdas.
 - "explicacao": 1 ou 2 frases curtas dizendo por que a certa é certa.
 - Opcional "codigo": programa Python (use \\n para quebrar linha). Opcional "blocos": blocos do code.org, uma linha por bloco, 2 espaços de recuo = dentro do bloco de cima (ex.: "quando executar\\nrepetir 4 vezes\\n  avançar 100 pixels"), chamada de função termina em "()".
@@ -121,7 +121,7 @@ Devolva { "questoes": [ ... ], "resumo": "o que as novas questões cobrem, em 1 
 BANCO PARA REVISAR:
 ${bancoTxt}
 
-Revise como um revisor pedagógico rigoroso: gabarito errado (lembre: a primeira opção deve ser a certa), questão ambígua, mais de uma opção certa, erro de conteúdo, cálculo ou saída de código errados, linguagem inadequada à série, distrator absurdo.
+Revise como um revisor pedagógico rigoroso: gabarito errado (lembre: a primeira opção deve ser a certa), questão ambígua, mais de uma opção certa, erro de conteúdo, cálculo ou saída de código errados, linguagem inadequada à série, distrator absurdo, alternativa certa visivelmente mais longa ou mais detalhada que as erradas.
 ${pedido ? `FOCO PEDIDO PELO PROFESSOR: ${pedido}` : ""}
 Só aponte problemas reais. Se estiver tudo certo, devolva a lista vazia.
 
