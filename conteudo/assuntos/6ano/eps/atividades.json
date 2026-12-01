@@ -16,7 +16,7 @@
       { "texto": "Falar “Alexa, tocar minha música”", "resposta": "E", "porque": "Sua voz entra pelo microfone." },
       { "texto": "A música começa a tocar na caixa de som", "resposta": "S", "porque": "É o resultado que você ouve." },
       { "texto": "O sistema do banco confere a senha e o saldo", "resposta": "P", "porque": "É a verificação feita pelo sistema." },
-      { "texto": "O termômetro mede 31 °C", "resposta": "E", "porque": "Sensores também são entrada: enviam um dado do mundo para o sistema." },
+      { "texto": "O termômetro mostra 31 °C", "resposta": "S", "porque": "O visor mostrar a temperatura é um exemplo de saída" },
       { "texto": "O celular vibra às 06h30", "resposta": "S", "porque": "Vibrar é uma saída pelo tato." },
       { "texto": "A máquina de lanches compara o dinheiro colocado com o preço", "resposta": "P", "porque": "Comparar e decidir é processamento." },
       { "texto": "Digitar a senha no caixa eletrônico", "resposta": "E", "porque": "É um dado que você manda pelo teclado." },
