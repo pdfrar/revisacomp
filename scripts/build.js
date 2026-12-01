@@ -10,6 +10,10 @@ import { Marked } from "marked";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CONTEUDO = path.join(ROOT, "conteudo");
 const DIST = path.join(ROOT, "dist");
+// Versão de cada asset (hash do conteúdo) no endereço: quando o arquivo muda, o navegador baixa o novo
+// em vez de usar o que ficou no cache.
+const versao = (f) => crypto.createHash("sha1").update(fs.readFileSync(path.join(ROOT, "public", "assets", f))).digest("hex").slice(0, 10);
+const V_APP = versao("app.js"), V_CSS = versao("style.css");
 const CHECK_ONLY = process.argv.includes("--check");
 
 // Lê texto sempre com quebra de linha \n (no Windows o Git pode gravar \r\n)
@@ -372,7 +376,7 @@ ${description ? `<meta name="description" content="${esc(description)}">\n` : ""
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/style.css?v=${V_CSS}">
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -389,7 +393,7 @@ ${description ? `<meta name="description" content="${esc(description)}">\n` : ""
 ${body}
 </main>
 <footer><span class="footer-logo">${LOGO_SVG}</span> Revisa<b>Comp</b> · revisão de Computação para prova</footer>
-${data ? `<script>window.PAGINA = ${safeJSON(data)};</script>\n` : ""}<script src="/assets/app.js"></script>
+${data ? `<script>window.PAGINA = ${safeJSON(data)};</script>\n` : ""}<script src="/assets/app.js?v=${V_APP}"></script>
 </body>
 </html>
 `;
