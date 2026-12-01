@@ -156,6 +156,15 @@
       function upd() { scoreEl.textContent = right + " de " + items.length + " acertos"; }
       upd();
       var res = h("div", { class: "result" });
+      // "apoio": material de consulta (ex.: uma tabela) mostrado ao lado dos itens
+      var lista = el;
+      if (cfg.apoio) {
+        var layout = h("div", { class: "sort-layout" });
+        lista = h("div", { class: "sort-list" });
+        layout.appendChild(lista);
+        layout.appendChild(h("aside", { class: "sort-apoio" }, cfg.apoio));
+        el.appendChild(layout);
+      }
 
       items.forEach(function (it) {
         var row = h("div", { class: "sort-item" });
@@ -186,7 +195,7 @@
         });
         row.appendChild(ch);
         row.appendChild(fb);
-        el.appendChild(row);
+        lista.appendChild(row);
       });
       el.appendChild(res);
       var again = h("button", { type: "button", class: "btn-ghost", style: "margin-top:12px" }, "↺ Refazer");

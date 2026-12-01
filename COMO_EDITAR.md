@@ -144,6 +144,8 @@ print("Olá,", nome)
 
 No `ordenar`, os cartões são **arrastados** (no celular, pela alça ⠿, ou pelas setas ▲▼). Com `"blocos": true`, os cartões aparecem como blocos do code.org.
 
+No `classificar`, o campo opcional `"apoio"` (markdown, pode ter tabela) mostra um material de consulta **ao lado** dos itens (no celular, fica acima). Use quando a atividade pede para o aluno consultar uma tabela ou um texto.
+
 O jeito mais fácil de criar uma atividade é copiar uma parecida de outro assunto e trocar os textos.
 
 ## Editar pelo celular (GitHub)

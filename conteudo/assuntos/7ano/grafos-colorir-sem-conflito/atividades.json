@@ -43,7 +43,8 @@
     "id": "aresta",
     "tipo": "classificar",
     "titulo": "Podem ser no mesmo horário?",
-    "dica": "Olhe a tabela de inscrições das oficinas. Se **algum aluno** faz as duas, há conflito.",
+    "dica": "Consulte a tabela de inscrições. Se **algum aluno** faz as duas, há conflito.",
+    "apoio": "**Inscrições nas oficinas**\n\n| Aluno | Oficinas |\n|---|---|\n| Luana | Robótica e Xadrez |\n| Mateus | Robótica e Dança |\n| Nina | Teatro e Dança |\n| Otávio | Xadrez e Futsal |\n| Rafa | Robótica e Futsal |\n| Sofia | Teatro e Desenho |\n| Téo | Dança e Desenho |\n| Yasmin | Xadrez e Desenho |",
     "categorias": [
       { "id": "sim", "curto": "✔ Podem", "rotulo": "Podem (sem aresta)" },
       { "id": "nao", "curto": "✘ Conflito", "rotulo": "Conflito (tem aresta)" }

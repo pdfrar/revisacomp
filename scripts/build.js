@@ -238,7 +238,7 @@ series.forEach((s) => {
 });
 
 const INLINE_FIELDS = new Set(["criterios", "titulo", "dica", "texto", "porque", "pergunta", "opcoes", "explicacao", "passos", "fim", "rotulo", "curto", "descricao", "nota", "notaErro", "selo", "rotulos", "rotuloResposta"]);
-const BLOCK_FIELDS = new Set(["enunciado", "solucao", "gabarito"]);
+const BLOCK_FIELDS = new Set(["enunciado", "solucao", "gabarito", "apoio"]);
 function renderFields(x, key) {
   if (Array.isArray(x)) return x.map((v) => renderFields(v, key));
   if (x && typeof x === "object") {

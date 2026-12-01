@@ -314,6 +314,17 @@ input[type="text"] {
 .sort-item .choices button.right { background: var(--ok-bg); border-color: var(--ok); font-weight: 700; }
 .sort-item .choices button.wrong { background: var(--bad-bg); border-color: var(--bad); }
 .sort-item .fb { flex-basis: 100%; font-size: 15px; color: var(--muted); }
+/* Classificar com material de apoio (tabela) ao lado */
+.sort-layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
+.sort-apoio { position: sticky; top: 72px; font-size: 15px; }
+.sort-apoio p { margin: 0 0 6px; }
+.sort-apoio .table-wrap { margin: 0; }
+.sort-apoio table { font-size: 14px; }
+.sort-apoio th, .sort-apoio td { padding: 6px 10px; }
+@media (max-width: 700px) {
+  .sort-layout { grid-template-columns: 1fr; }
+  .sort-apoio { position: static; grid-row: 1; }
+}
 
 /* Ordenar */
 .slots { display: grid; gap: 8px; margin: 10px 0 14px; counter-reset: slot; }
