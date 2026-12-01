@@ -387,6 +387,7 @@ ${description ? `<meta name="description" content="${esc(description)}">\n` : ""
     <nav>
       ${nav}
     </nav>
+    <div class="conta" id="conta"></div>
   </div>
 </header>
 <main>
@@ -491,7 +492,7 @@ ${guiaHtml([
   ["🏁", "Simulado", "7 fechadas + 3 abertas"],
   ["🔁", "Errou?", "volte no assunto e refaça"],
 ])}
-<div class="salvo"><span aria-hidden="true">💾</span><span>Seu progresso fica salvo só <b>enquanto o site estiver aberto</b>. Ao fechar, ele é apagado.</span></div>
+<div class="salvo"><span aria-hidden="true">💾</span><span><b>Entre</b> com o código e o PIN que o professor deu para guardar seu progresso. Sem entrar, ele fica salvo só <b>enquanto o site estiver aberto</b>.</span></div>
 <p style="margin-top:20px"><button type="button" class="btn-ghost btn-small" id="reset-progresso">Apagar meu progresso</button></p>`,
   });
 }

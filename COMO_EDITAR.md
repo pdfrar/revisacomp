@@ -217,6 +217,21 @@ Copie `.env.example` para `.env.local` e preencha `ADMIN_PASSWORD` e `OPENAI_API
 
 > Os bancos do 6º ano estão escritos sem espaços. No primeiro salvamento pelo painel, o arquivo inteiro é reescrito no formato com espaços (uma questão por linha). O conteúdo não muda.
 
+## Login dos alunos (turmas, códigos e PINs)
+
+Cada aluno entra no site com um **código** (ex.: `6A-12`) e um **PIN** de 4 números. Logado, o progresso fica guardado no banco e volta em qualquer computador. Sem login, o progresso fica só enquanto o site está aberto e some ao fechar (por causa dos Chromebooks compartilhados).
+
+**No painel, em 👥 Turmas e alunos:**
+
+- **Nova turma:** digite o código (`6A`), escolha a série e cole os nomes, um por linha (só o primeiro nome; a inicial se repetir). O painel mostra os códigos e PINs e tem **🖨️ Imprimir cartões** para recortar e entregar. **O PIN só aparece nessa hora**: depois, só dá para gerar outro.
+- **Abrir uma turma:** tabela com a média de acertos de cada aluno em cada assunto, a melhor nota do simulado e o último acesso.
+- **Novo** (PIN): o aluno esqueceu o PIN ou ficou bloqueado. O PIN antigo para de valer e quem estava logado com ele sai na hora.
+- **✕** remove um aluno, e **Apagar turma** apaga a turma inteira, sempre com o progresso. Não dá para desfazer.
+
+**Segurança:** o PIN é guardado só como hash. Depois de 5 PINs errados, o código fica bloqueado por 10 minutos. O login do aluno acaba ao fechar o navegador ou em 3 horas. No computador da escola, peça para clicarem em **Sair** ao terminar. Ficam guardados só o primeiro nome, a turma e as notas.
+
+**Banco:** Postgres (Neon), ligado ao projeto na Vercel em **Storage**. A Vercel cria a variável `REVISACOMP_DATABASE_URL`, e as tabelas são criadas sozinhas no primeiro uso. Para testar no computador, coloque `REVISACOMP_DATABASE_URL` no `.env.local` (pode ser um Postgres local, por exemplo `docker run -e POSTGRES_PASSWORD=teste -p 5432:5432 postgres:16-alpine`). Sem essa variável, o site funciona normalmente, só sem o botão **Entrar**.
+
 ## Correção das abertas por IA (futuro)
 
 O site já tem o ponto de encaixe: basta definir `window.RevisaComp.corretor` como uma função que recebe a questão e o texto do aluno e devolve `{ nota: 1 | 0.5 | 0, comentario }`. A chave da OpenAI **não pode** ficar no navegador: a chamada ao ChatGPT tem que passar por uma função da Vercel (pasta `api/`). Enquanto isso não existir, vale a autocorreção.

@@ -15,11 +15,13 @@
   function load() {
     try { return JSON.parse(area().getItem(STORE)) || {}; } catch (e) { return {}; }
   }
+  function guardar(d) { try { area().setItem(STORE, JSON.stringify(d)); } catch (e) { /* sem acesso ao armazenamento */ } }
   function save(assunto, key, score, total) {
     var d = load();
     var prev = d[key];
     if (!prev || score / total >= prev.score / prev.total) d[key] = { assunto: assunto, score: score, total: total };
-    try { area().setItem(STORE, JSON.stringify(d)); } catch (e) { /* sem acesso ao armazenamento */ }
+    guardar(d);
+    if (CONTA.logado) enviarProgresso(key, d[key]);
   }
   function progress(assunto) {
     var d = load(), n = 0, sum = 0;
@@ -1223,12 +1225,118 @@
     }
   }
 
+  /* ================= Conta do aluno =================
+     Logado: o progresso vai para o servidor e volta em qualquer aparelho.
+     Sem login: fica só nesta sessão e some ao fechar o site. */
+  var CONTA = { logado: false };
+
+  function apiConta(metodo, rota, corpo) {
+    return fetch(rota, {
+      method: metodo,
+      headers: corpo ? { "Content-Type": "application/json" } : {},
+      body: corpo ? JSON.stringify(corpo) : undefined,
+      credentials: "same-origin",
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) { var e = new Error(d.erro || "Erro " + r.status); e.status = r.status; throw e; }
+        return d;
+      });
+    });
+  }
+  function enviarProgresso(key, p) {
+    apiConta("POST", "/api/progresso", { chave: key, assunto: p.assunto, score: p.score, total: p.total }).catch(function (e) {
+      if (e.status === 401) { CONTA.logado = false; montarConta(); }
+    });
+  }
+
+  function montarConta() {
+    var el = document.getElementById("conta");
+    if (!el) return;
+    el.innerHTML = "";
+    if (CONTA.logado) {
+      el.appendChild(h("span", { class: "conta-quem", title: "Código " + CONTA.codigo }, "👤 <b>" + esc(CONTA.nome) + "</b> · " + esc(CONTA.turma)));
+      var sair = h("button", { type: "button", class: "conta-btn" }, "Sair");
+      sair.addEventListener("click", function () {
+        sair.disabled = true;
+        apiConta("DELETE", "/api/aluno", {}).catch(function () {}).then(function () {
+          try { area().removeItem(STORE); } catch (e) {}
+          location.reload();
+        });
+      });
+      el.appendChild(sair);
+    } else if (CONTA.ativo) {
+      var entrar = h("button", { type: "button", class: "conta-btn conta-entrar" }, "Entrar");
+      entrar.addEventListener("click", abrirLogin);
+      el.appendChild(entrar);
+    }
+  }
+
+  function abrirLogin() {
+    var dlg = document.getElementById("login-aluno");
+    if (!dlg) {
+      dlg = h("dialog", { id: "login-aluno", class: "login-aluno", "aria-labelledby": "login-aluno-titulo" },
+        '<form method="dialog" novalidate>' +
+        '<h2 id="login-aluno-titulo">Entrar</h2>' +
+        '<p class="hint">Com o login, seu progresso fica guardado e volta em qualquer computador.</p>' +
+        '<label>Código <input name="codigo" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: 6A-12" required></label>' +
+        // type=text com bolinhas: o Chrome não oferece salvar a senha no Chromebook da escola
+        '<label>PIN <input name="pin" type="text" class="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="4 números" required></label>' +
+        '<p class="erro-login" role="alert"></p>' +
+        '<div class="login-acoes"><button type="button" class="btn-ghost" value="cancelar">Cancelar</button><button type="submit" class="btn-primario">Entrar</button></div>' +
+        '<p class="hint" style="margin:10px 0 0">Não tem código? Peça ao professor. No computador da escola, clique em <b>Sair</b> ao terminar.</p>' +
+        "</form>");
+      document.body.appendChild(dlg);
+      var f = dlg.querySelector("form");
+      dlg.querySelector('[value="cancelar"]').addEventListener("click", function () { dlg.close(); });
+      f.pin.addEventListener("input", function () { f.pin.value = f.pin.value.replace(/\D/g, "").slice(0, 4); });
+      f.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var erro = dlg.querySelector(".erro-login"), b = f.querySelector('[type="submit"]');
+        erro.textContent = "";
+        if (!f.codigo.value.trim() || !/^\d{4}$/.test(f.pin.value)) { erro.textContent = "Preencha o código e o PIN de 4 números."; return; }
+        b.disabled = true;
+        apiConta("POST", "/api/aluno", { codigo: f.codigo.value, pin: f.pin.value })
+          .then(function () { location.reload(); })
+          .catch(function (e) { erro.textContent = e.message; f.pin.value = ""; f.pin.focus(); b.disabled = false; });
+      });
+    }
+    dlg.querySelector(".erro-login").textContent = "";
+    dlg.showModal();
+    dlg.querySelector('[name="codigo"]').focus();
+  }
+
+  // Junta o progresso do servidor com o desta sessão (fica a melhor nota) e envia o que só existe aqui
+  function sincronizar(servidor) {
+    var d = load(), mudou = false;
+    Object.keys(d).forEach(function (k) {
+      var s = servidor[k];
+      if (!s || d[k].score / d[k].total > s.score / s.total) enviarProgresso(k, d[k]);
+    });
+    Object.keys(servidor).forEach(function (k) {
+      var s = servidor[k];
+      if (!d[k] || s.score / s.total > d[k].score / d[k].total) { d[k] = s; mudou = true; }
+    });
+    if (mudou) guardar(d);
+  }
+
+  function iniciarConta() {
+    apiConta("GET", "/api/aluno").then(function (c) {
+      CONTA = c;
+      montarConta();
+      var nome = document.getElementById("sim-nome"), turma = document.getElementById("sim-turma");
+      if (c.logado && nome && !nome.value) nome.value = c.nome;
+      if (c.logado && turma && !turma.value) turma.value = c.turma;
+      if (c.logado) return apiConta("GET", "/api/progresso").then(function (r) { sincronizar(r.progresso || {}); pintarProgresso(); });
+    }).catch(function () { /* sem API (site estático): segue sem login */ });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     highlightAll();
     var P = window.PAGINA || {};
     if (P.tipo === "assunto") montarAtividades(P);
     if (P.tipo === "prova") montarSimulado(P);
     pintarProgresso();
+    iniciarConta();
   });
 
   window.RevisaComp = { Py: Py, highlight: highlight, progress: progress, load: load };

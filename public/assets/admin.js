@@ -128,7 +128,7 @@
     }).then(function () {
       renderLateral();
       var h = decodeURIComponent(location.hash.slice(1));
-      var alvo = /^(assunto|prova|series|novo-assunto|nova-prova|lote):?(.*)$/.exec(h);
+      var alvo = /^(assunto|prova|series|novo-assunto|nova-prova|lote|turmas|turma):?(.*)$/.exec(h);
       if (alvo) abrir({ tipo: alvo[1], id: alvo[2] }, true);
       else renderBoasVindas();
     }).catch(function (e) { if (e.status !== 401) $("#principal").innerHTML = '<p class="erro">' + esc(e.message) + "</p>"; });
@@ -187,7 +187,8 @@
         h += '<button class="lat-item prova" data-abrir="' + esc(k) + '"' + (cur === k ? ' aria-current="page"' : "") + ">📝 " + esc(p.titulo) + "</button>";
       });
     });
-    h += '<div class="lat-outros"><button class="lat-item prova" data-abrir="series:"' + (cur === "series:" ? ' aria-current="page"' : "") + ">⚙️ Séries (nomes e cores)</button></div>";
+    h += '<div class="lat-outros"><button class="lat-item prova" data-abrir="turmas:"' + (cur === "turmas:" || cur.indexOf("turma:") === 0 ? ' aria-current="page"' : "") + ">👥 Turmas e alunos</button>" +
+      '<button class="lat-item prova" data-abrir="series:"' + (cur === "series:" ? ' aria-current="page"' : "") + ">⚙️ Séries (nomes e cores)</button></div>";
     $("#lateral").innerHTML = h;
   }
   $("#lateral").addEventListener("click", function (ev) {
@@ -253,7 +254,7 @@
     atualizarBarra();
   }
   window.addEventListener("hashchange", function () {
-    var m = /^(assunto|prova|series|novo-assunto|nova-prova|lote):(.*)$/.exec(decodeURIComponent(location.hash.slice(1)));
+    var m = /^(assunto|prova|series|novo-assunto|nova-prova|lote|turmas|turma):(.*)$/.exec(decodeURIComponent(location.hash.slice(1)));
     if (m && (!S.aberto || S.aberto.tipo + ":" + S.aberto.id !== m[1] + ":" + m[2])) abrir({ tipo: m[1], id: m[2] });
   });
   window.addEventListener("beforeunload", function (ev) { if (sujos().length) { ev.preventDefault(); ev.returnValue = ""; } });
@@ -267,6 +268,8 @@
     else if (a.tipo === "novo-assunto") renderNovoAssunto();
     else if (a.tipo === "series") renderSeries();
     else if (a.tipo === "lote") renderLote();
+    else if (a.tipo === "turmas") renderTurmas();
+    else if (a.tipo === "turma") renderTurma(a.id);
     atualizarBarra();
   }
 
@@ -1055,6 +1058,142 @@
       '<textarea class="mono grande" data-texto="' + p + '" spellcheck="false"></textarea><p class="erro" id="json-erro"></p></div>';
     $("textarea[data-texto]").value = d.valor;
   }
+
+  /* ---------------- Turmas e alunos ----------------
+     Os dados ficam no banco (api/turmas.js), não nos arquivos: nada aqui passa pelo "Salvar e publicar".
+     O PIN só aparece na hora em que é criado: depois, só dá para gerar outro. */
+  var linhasNomes = function (t) { return String(t || "").split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean); };
+  var dataCurta = function (d) { return d ? new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"; };
+
+  function avisoSemBanco() {
+    return '<div class="painel pilha"><p style="margin:0"><b>O login de alunos não está ligado.</b> Falta o banco de dados.</p>' +
+      '<p class="dica" style="margin:0">' + (S.modo === "github" ? "Confira na Vercel se o banco Neon está conectado ao projeto (variável REVISACOMP_DATABASE_URL)." :
+      "No modo local, coloque REVISACOMP_DATABASE_URL no arquivo .env.local para testar. No site publicado, ele já vem da Vercel.") + "</p></div>";
+  }
+
+  function renderTurmas() {
+    var el = $("#principal");
+    el.innerHTML = '<p class="vazio carregando">Carregando turmas </p>';
+    api("GET", "/api/turmas").then(function (r) {
+      var h = '<div class="doc-head"><div><p class="kicker">Alunos</p><h1>👥 Turmas e alunos</h1></div></div>';
+      if (!r.ativo) { el.innerHTML = h + avisoSemBanco(); return; }
+      h += '<div class="painel pilha">';
+      if (!r.turmas.length) h += '<p style="margin:0">Nenhuma turma ainda. Crie a primeira abaixo.</p>';
+      else {
+        h += '<table class="tab-turmas"><thead><tr><th>Turma</th><th>Série</th><th>Alunos</th><th></th></tr></thead><tbody>' +
+          r.turmas.map(function (t) {
+            return "<tr><td><b>" + esc(t.id) + "</b></td><td>" + esc(serieDe(t.serie).nome) + "</td><td>" + t.alunos + '</td><td><button class="btn btn-ghost btn-sm" data-abrir-turma="' + esc(t.id) + '">Abrir</button></td></tr>';
+          }).join("") + "</tbody></table>";
+      }
+      h += "</div>";
+      var series = S.series.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nome) + "</option>"; }).join("");
+      h += '<h2 class="sub">Nova turma</h2><div class="painel pilha">' +
+        '<div class="grade-2"><label>Código da turma<input type="text" id="nt-id" maxlength="6" placeholder="Ex.: 6A" autocomplete="off"></label>' +
+        '<label>Série<select id="nt-serie">' + series + "</select></label></div>" +
+        '<label>Nomes dos alunos, um por linha<textarea id="nt-nomes" rows="8" placeholder="Ana\nBruno\nCarla S.\nCarla M."></textarea></label>' +
+        '<p class="dica" style="margin:0">Use só o <b>primeiro nome</b> (e a inicial, se dois tiverem o mesmo). Cada aluno ganha um código, como <b>6A-01</b>, e um PIN de 4 números.</p>' +
+        '<div><button class="btn btn-primary" id="nt-criar">Criar turma e gerar PINs</button></div><p class="erro" id="nt-erro"></p></div>';
+      el.innerHTML = h;
+      var serieTurma = function () { var m = /^(\d)/.exec($("#nt-id").value.trim()); if (m && S.series.some(function (x) { return x.id === m[1] + "ano"; })) $("#nt-serie").value = m[1] + "ano"; };
+      $("#nt-id").addEventListener("input", serieTurma);
+      $("#nt-criar").addEventListener("click", function () {
+        var b = this, id = $("#nt-id").value.trim().toUpperCase();
+        $("#nt-erro").textContent = "";
+        b.disabled = true;
+        api("POST", "/api/turmas", { acao: "criar", id: id, serie: $("#nt-serie").value, nomes: linhasNomes($("#nt-nomes").value) })
+          .then(function (res) { mostrarCartoes(res.alunos, "Turma " + id + " criada"); })
+          .catch(function (e) { $("#nt-erro").textContent = e.message; b.disabled = false; });
+      });
+    }).catch(function (e) { if (e.status !== 401) el.innerHTML = '<div class="painel"><p class="erro">' + esc(e.message) + "</p></div>"; });
+  }
+
+  // Mostra códigos e PINs recém-criados, com cartões para imprimir e recortar
+  function mostrarCartoes(alunos, titulo, voltar) {
+    var turma = alunos.length ? alunos[0].codigo.split("-")[0] : "";
+    $("#principal").innerHTML = '<div class="doc-head"><div><p class="kicker">Alunos</p><h1>🔑 ' + esc(titulo) + "</h1></div>" +
+      '<div class="acoes"><button class="btn btn-ghost" id="cart-imprimir">🖨️ Imprimir cartões</button><button class="btn btn-primary" id="cart-ok">Já anotei</button></div></div>' +
+      '<div class="painel pilha"><p class="aviso-pin">⚠️ <b>Anote ou imprima agora.</b> O PIN não aparece de novo: depois, só dá para gerar outro.</p>' +
+      '<div class="cartoes">' + alunos.map(function (a) {
+        return '<div class="cartao"><span class="c-site">revisacomp.vercel.app</span><b class="c-nome">' + esc(a.nome) + '</b>' +
+          '<span>Código: <b class="c-cod">' + esc(a.codigo) + '</b></span><span>PIN: <b class="c-cod">' + esc(a.pin) + "</b></span></div>";
+      }).join("") + "</div></div>";
+    $("#cart-imprimir").addEventListener("click", function () { window.print(); });
+    $("#cart-ok").addEventListener("click", function () {
+      if (!confirm("Depois de sair desta tela, os PINs não aparecem mais. Já anotou ou imprimiu?")) return;
+      if (voltar) voltar(); else abrir({ tipo: "turma", id: turma }, true);
+    });
+  }
+
+  function renderTurma(id) {
+    var el = $("#principal");
+    el.innerHTML = '<p class="vazio carregando">Carregando turma </p>';
+    api("GET", "/api/turmas?id=" + encodeURIComponent(id)).then(function (t) {
+      var assuntos = S.assuntos.filter(function (a) { return a.serie === t.serie && !a.rascunho; }).sort(function (a, b) { return a.ordem - b.ordem; });
+      var provas = S.provas.filter(function (p) { return p.serie === t.serie; });
+      var pct = function (prog, assunto) {
+        var n = 0, soma = 0;
+        Object.keys(prog).forEach(function (k) { if (prog[k].assunto === assunto && k.indexOf("#simulado") < 0) { n++; soma += prog[k].score / prog[k].total; } });
+        return n ? '<span class="pct" title="' + n + ' atividade(s)">' + Math.round((soma / n) * 100) + "%<small> · " + n + "</small></span>" : '<span class="pct nada">—</span>';
+      };
+      var simulado = function (prog) {
+        var melhor = null;
+        provas.forEach(function (p) { var x = prog[p.id + "#simulado"]; if (x && (!melhor || x.score / x.total > melhor.score / melhor.total)) melhor = x; });
+        return melhor ? "<b>" + (Math.round(melhor.score * 10) / 10) + "</b>/" + melhor.total : '<span class="pct nada">—</span>';
+      };
+      var h = '<div class="doc-head"><div><p class="kicker"><a href="#turmas:" data-abrir-turmas>Turmas</a> · ' + esc(serieDe(t.serie).nome) + "</p><h1>👥 Turma " + esc(t.id) + "</h1></div>" +
+        '<div class="acoes"><button class="btn btn-ghost btn-sm" id="tu-atualizar">↻ Atualizar</button></div></div>';
+      if (!t.alunos.length) h += '<div class="painel"><p style="margin:0">Nenhum aluno nesta turma.</p></div>';
+      else {
+        h += '<div class="painel rolagem"><table class="tab-turmas tab-alunos"><thead><tr><th>Código</th><th>Aluno</th>' +
+          assuntos.map(function (a) { return '<th title="' + esc(a.titulo) + '">' + esc(a.icone || "📘") + " " + esc(a.titulo) + "</th>"; }).join("") +
+          "<th>Simulado</th><th>Último acesso</th><th>PIN / remover</th></tr></thead><tbody>" +
+          t.alunos.map(function (a) {
+            return "<tr><td><code>" + esc(a.codigo) + "</code></td><td><b>" + esc(a.nome) + "</b></td>" +
+              assuntos.map(function (x) { return "<td>" + pct(a.progresso, x.id) + "</td>"; }).join("") +
+              "<td>" + simulado(a.progresso) + "</td><td>" + dataCurta(a.ultimo_acesso) + "</td>" +
+              '<td class="nowrap"><button class="btn btn-ghost btn-sm" data-novo-pin="' + esc(a.codigo) + '" data-nome="' + esc(a.nome) + '">Novo</button> ' +
+              '<button class="btn btn-perigo btn-sm" data-remover="' + esc(a.codigo) + '" data-nome="' + esc(a.nome) + '" title="Remover aluno">✕</button></td></tr>';
+          }).join("") + "</tbody></table>" +
+          '<p class="dica">Cada assunto mostra a média de acertos nas atividades e, em cinza, quantas foram feitas. O simulado mostra a melhor nota.</p></div>';
+      }
+      h += '<h2 class="sub">Acrescentar alunos</h2><div class="painel pilha"><label>Nomes, um por linha<textarea id="tu-nomes" rows="4"></textarea></label>' +
+        '<div><button class="btn btn-primary" id="tu-add">Acrescentar e gerar PINs</button></div><p class="erro" id="tu-erro"></p></div>' +
+        '<h2 class="sub">Apagar a turma</h2><div class="painel pilha"><p class="dica" style="margin:0">Apaga a turma, todos os alunos e o progresso deles. Não dá para desfazer.</p>' +
+        '<div><button class="btn btn-perigo" id="tu-apagar">Apagar turma ' + esc(t.id) + "</button></div></div>";
+      el.innerHTML = h;
+      $("#tu-atualizar").addEventListener("click", function () { renderTurma(id); });
+      $("#tu-add").addEventListener("click", function () {
+        var b = this; b.disabled = true; $("#tu-erro").textContent = "";
+        api("POST", "/api/turmas", { acao: "adicionar", id: t.id, nomes: linhasNomes($("#tu-nomes").value) })
+          .then(function (res) { mostrarCartoes(res.alunos, "Alunos novos na " + t.id); })
+          .catch(function (e) { $("#tu-erro").textContent = e.message; b.disabled = false; });
+      });
+      $("#tu-apagar").addEventListener("click", function () {
+        var conf = prompt("Isso apaga a turma " + t.id + ", os alunos e todo o progresso. Para confirmar, digite " + t.id + ":");
+        if (conf === null) return;
+        if (conf.trim().toUpperCase() !== t.id) { toast("Código diferente. Nada foi apagado.", true); return; }
+        api("DELETE", "/api/turmas", { id: t.id }).then(function () { toast("Turma " + t.id + " apagada."); abrir({ tipo: "turmas", id: "" }, true); }).catch(falha);
+      });
+    }).catch(function (e) { if (e.status !== 401) el.innerHTML = '<div class="painel"><p class="erro">' + esc(e.message) + "</p></div>"; });
+  }
+
+  $("#principal").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-abrir-turma],[data-abrir-turmas],[data-novo-pin],[data-remover]");
+    if (!b) return;
+    if (b.hasAttribute("data-abrir-turmas")) { ev.preventDefault(); abrir({ tipo: "turmas", id: "" }); return; }
+    if (b.hasAttribute("data-abrir-turma")) { abrir({ tipo: "turma", id: b.getAttribute("data-abrir-turma") }); return; }
+    var id = S.aberto && S.aberto.id;
+    if (b.hasAttribute("data-novo-pin")) {
+      var cod = b.getAttribute("data-novo-pin");
+      if (!confirm("Gerar um PIN novo para " + b.getAttribute("data-nome") + " (" + cod + ")? O PIN antigo para de funcionar.")) return;
+      api("POST", "/api/turmas", { acao: "novo-pin", codigo: cod })
+        .then(function (r) { mostrarCartoes([r.aluno], "PIN novo de " + r.aluno.nome, function () { abrir({ tipo: "turma", id: id }, true); }); }).catch(falha);
+    }
+    if (b.hasAttribute("data-remover")) {
+      if (!confirm("Remover " + b.getAttribute("data-nome") + " (" + b.getAttribute("data-remover") + ") e todo o progresso? Não dá para desfazer.")) return;
+      api("DELETE", "/api/turmas", { codigo: b.getAttribute("data-remover") }).then(function () { toast("Aluno removido."); renderTurma(id); }).catch(falha);
+    }
+  });
 
   /* ---------------- Começo ---------------- */
   api("GET", "/api/login").then(function (r) {

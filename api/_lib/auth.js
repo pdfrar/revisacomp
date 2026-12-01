@@ -15,7 +15,11 @@ function chave() {
 
 const assinar = (txt) => crypto.createHmac("sha256", chave()).update(txt).digest("base64url");
 
-function iguais(a, b) {
+// Assinatura para outros usos (ex.: o cookie do aluno), com chave separada da do painel
+export const assinarPara = (proposito, txt) =>
+  crypto.createHmac("sha256", crypto.createHash("sha256").update(`${proposito}:`).update(chave()).digest()).update(txt).digest("base64url");
+
+export function iguais(a, b) {
   const x = crypto.createHash("sha256").update(String(a)).digest();
   const y = crypto.createHash("sha256").update(String(b)).digest();
   return crypto.timingSafeEqual(x, y);
@@ -26,7 +30,7 @@ export function senhaConfere(senha) {
   return iguais(senha, process.env.ADMIN_PASSWORD);
 }
 
-const local = (req) => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || "");
+export const local = (req) => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || "");
 
 export function cookieSessao(req) {
   const exp = Math.floor(Date.now() / 1000) + DURACAO;
