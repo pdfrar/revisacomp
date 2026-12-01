@@ -487,7 +487,7 @@ ${guiaHtml([
   ["🏁", "Simulado", "7 fechadas + 3 abertas"],
   ["🔁", "Errou?", "volte no assunto e refaça"],
 ])}
-<div class="salvo"><span aria-hidden="true">💾</span><span>Seu progresso fica salvo <b>neste aparelho</b>. Sem cadastro.</span></div>
+<div class="salvo"><span aria-hidden="true">💾</span><span>Seu progresso fica salvo só <b>enquanto o site estiver aberto</b>. Ao fechar, ele é apagado.</span></div>
 <p style="margin-top:20px"><button type="button" class="btn-ghost btn-small" id="reset-progresso">Apagar meu progresso</button></p>`,
   });
 }

@@ -6,14 +6,20 @@
   /* ================= Utilidades ================= */
   var STORE = "revisacomp:v1";
 
+  // Sem login, o progresso fica só na sessão (sessionStorage): some quando o site é fechado.
+  // Assim, no Chromebook compartilhado, a turma seguinte não vê o que a anterior fez.
+  // Também apaga o que versões antigas do site deixaram gravado no aparelho (localStorage).
+  try { localStorage.removeItem(STORE); } catch (e) { /* sem acesso ao armazenamento */ }
+  function area() { try { return window.sessionStorage; } catch (e) { return null; } }
+
   function load() {
-    try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; }
+    try { return JSON.parse(area().getItem(STORE)) || {}; } catch (e) { return {}; }
   }
   function save(assunto, key, score, total) {
     var d = load();
     var prev = d[key];
     if (!prev || score / total >= prev.score / prev.total) d[key] = { assunto: assunto, score: score, total: total };
-    try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (e) { /* modo anônimo */ }
+    try { area().setItem(STORE, JSON.stringify(d)); } catch (e) { /* sem acesso ao armazenamento */ }
   }
   function progress(assunto) {
     var d = load(), n = 0, sum = 0;
@@ -22,7 +28,7 @@
     });
     return { done: n, pct: n ? Math.round((sum / n) * 100) : 0 };
   }
-  function resetProgress() { try { localStorage.removeItem(STORE); } catch (e) {} }
+  function resetProgress() { try { area().removeItem(STORE); } catch (e) {} }
 
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) {
@@ -1212,7 +1218,7 @@
     if (reset && !reset.dataset.on) {
       reset.dataset.on = "1";
       reset.addEventListener("click", function () {
-        if (confirm("Apagar o progresso salvo neste aparelho?")) { resetProgress(); pintarProgresso(); }
+        if (confirm("Apagar o progresso desta sessão?")) { resetProgress(); pintarProgresso(); }
       });
     }
   }
