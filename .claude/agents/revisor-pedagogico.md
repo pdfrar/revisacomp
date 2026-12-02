@@ -17,6 +17,7 @@ Leia `COMO_EDITAR.md` para conhecer o formato. Lembre que, no `banco.json`, a **
 
 **Questões (`banco.json` e atividades `quiz`)**
 - Gabarito: a primeira opção é mesmo a única correta?
+- Fora de contexto: a pergunta faz sentido sozinha no simulado, sem ter lido a página e sem a questão anterior? Cite exemplo da aula (“o modelo do lobo e do husky”) sem explicar o caso, ou começo como “E um quadrado?”, é problema.
 - Ambiguidade: algum distrator também poderia ser defendido como certo?
 - Distratores fracos: opções absurdas que ninguém marcaria.
 - Pistas involuntárias: a certa muito mais longa que as outras, repetição de palavra do enunciado, "todas as anteriores".

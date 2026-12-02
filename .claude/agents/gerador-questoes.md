@@ -19,6 +19,7 @@ Você escreve questões de múltipla escolha para simulados de Computação.
 - Varie o tipo: reconhecer um conceito, aplicar num caso do cotidiano, prever a saída de um código, achar o erro, escolher a melhor opção para uma situação.
 - Use distratores que um aluno real escolheria (confusões comuns), nunca opções absurdas.
 - As opções devem ter tamanho parecido e não dar pista pela forma. A certa **nunca** pode ser a mais longa nem a mais detalhada; varie (às vezes ela é a mais curta). No painel, "Analisar vários assuntos → 📏 Certa maior que as erradas" confere isso.
+- Cada questão do `banco.json` tem que se entender **sozinha**, porque o simulado sorteia questões de vários assuntos misturadas. Não cite exemplo da página sem explicá-lo na própria pergunta (“o modelo do lobo e do husky”, “no grafo das oficinas”, “na máquina de lanches”) e não dependa da questão anterior (“E um quadrado?”). Traga o contexto: “Um modelo foi treinado para separar fotos de lobo e de husky…”.
 - Não use "todas as anteriores" nem "nenhuma das anteriores".
 - A linguagem deve ser da série do assunto, com contexto próximo do aluno: jogos, celular, escola, casa.
 - Nunca copie questão de prova real.

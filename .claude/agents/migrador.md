@@ -18,7 +18,7 @@ Crie `conteudo/assuntos/<serie-id>/<slug>/`, com `serie-id` igual ao de `conteud
 
 - **assunto.md**: cabeçalho completo (`titulo`, `resumo`, `icone`, `ordem`, `bncc`, `origem` com o caminho do HTML, `revisado` com a data de hoje). O texto é para o aluno estudar sozinho em casa, pelo celular: seções `##` curtas, exemplos do cotidiano e as caixas especiais (`:::lembrar`, `:::atencao`, `:::fluxo`, `:::cards`...). Tire tudo o que só faz sentido em sala: cronômetro, "entregue a folha", notas do professor, instruções de dinâmica em grupo.
 - **atividades.json**: converta os interativos da aula para os tipos que já existem (`classificar`, `ordenar`, `terminal`, `pacotes`, `dns`, `quiz`, `tarefa`). Não invente tipo novo. Se um interativo não tiver equivalente, aproxime com o tipo mais próximo ou registre a lacuna no relatório final.
-- **banco.json**: de 12 a 18 questões no formato do manual, com a **primeira opção sempre correta**, 4 opções, distratores plausíveis (erros que um aluno real cometeria), `explicacao` em uma ou duas frases e linguagem adequada à série. Cubra todas as seções do assunto.
+- **banco.json**: de 12 a 18 questões no formato do manual, com a **primeira opção sempre correta**, 4 opções, distratores plausíveis (erros que um aluno real cometeria), `explicacao` em uma ou duas frases e linguagem adequada à série. Cubra todas as seções do assunto. Cada questão tem que se entender **sozinha**, fora da página, porque o simulado mistura questões de vários assuntos: nada de “o exemplo do lobo e do husky” ou “no grafo das oficinas” sem explicar o caso na pergunta, nem questão que continua a anterior (“E um quadrado?”).
 
 ## Regras
 

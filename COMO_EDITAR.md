@@ -35,6 +35,7 @@ Abra o `banco.json` do assunto. Cada questão tem este formato:
 ```
 
 - **A primeira opção é sempre a certa.** O site embaralha as opções na hora de mostrar.
+- **A pergunta tem que se entender sozinha.** O simulado sorteia questões de vários assuntos misturadas, então não escreva “No grafo das oficinas…” ou “E um quadrado?”: conte o caso na própria pergunta.
 - Para mostrar código na questão, acrescente `"codigo": "print(7 * 3)"`. Use `\n` para quebrar linha.
 - Para pôr negrito, use `**assim**`. Para código no meio do texto, use `` `assim` ``.
 - Para mostrar blocos do code.org, acrescente `"blocos": "quando executar\ndesenhar quadrado()"` (mesma escrita do `:::blocos`, ver abaixo).
