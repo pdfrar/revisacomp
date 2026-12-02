@@ -64,7 +64,7 @@ Resultado | repete ou exagera o padrão
 ### Exemplos
 
 - **Imagens geradas por IA:** ao pedir “um CEO”, muitas IAs mostram quase só homens brancos; ao pedir “alguém limpando a casa”, quase só mulheres. É o padrão dos exemplos de treino.
-- **Lobo e husky:** um modelo treinado com lobos sempre na neve passou a chamar de lobo qualquer cachorro na neve. ([Ribeiro, Singh e Guestrin, 2016](https://arxiv.org/abs/1602.04938))
+- **Lobo e husky:** um modelo treinado com lobos sempre na neve chamou de lobo um husky fotografado na neve. ([Ribeiro, Singh e Guestrin, 2016](https://arxiv.org/abs/1602.04938))
 - **Reconhecimento facial:** no Brasil, um entregador negro foi bloqueado no app pelo reconhecimento facial depois de mudar o cabelo, e a Justiça condenou a empresa. Esse e outros casos estão no mapeamento do [Desvelar](https://desvelar.org/casos-de-discriminacao-algoritmica/).
 
 :::destaque Racismo algorítmico
